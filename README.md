@@ -12,7 +12,7 @@
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g -y
 ```
 
-`-g` 安装到用户级目录，省略时安装到当前项目。`-y` 跳过 Skills CLI 的交互确认。首次使用 npx 可能还会提示获取 CLI。默认按检测到的客户端安装；如需指定目标，请选下方一条命令。更新前先备份同名技能的本地改动。
+`-g` 安装到用户级目录，省略时安装到当前项目。`-y` 跳过 Skills CLI 的交互确认。首次使用 npx 可能还会提示获取 CLI。默认按检测到的客户端安装。如需指定目标，请选下方一条命令。更新前先备份同名技能的本地改动。
 
 ### 按需安装
 
@@ -110,6 +110,16 @@ python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --
 ```
 
 生成器输出的是放置请求参数。它不会自动连接达芬奇。流程图和说明页在阅读阶段会遮住全屏，转场边缘会透出下方画面。姓名条只占局部。需要进入 Fusion 二次编辑时，使用模板技能。
+
+## 发布前验证安装
+
+在仓库根目录执行以下可选检查。它用固定版本的 Skills CLI 在临时目录里测试技能发现、Codex 全局安装和多客户端按需安装，并比对安装后的文件。首次运行需要 npm 获取 CLI。测试源是本地检出，不要求仓库已经公开，也不写入现用客户端的技能目录。
+
+```sh
+npm exec --yes --package=skills@1.10.1 -- python3 tools/check_install.py
+```
+
+如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用上面的 GitHub 地址执行 `--list`，应当列出七项。
 
 ## 验收与隐私
 
