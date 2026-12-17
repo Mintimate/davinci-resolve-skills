@@ -17,6 +17,7 @@ metadata:
 |---|---|
 | 新加文字、打字机、淡入、滑入 | [新标题与模板选择](references/insert.md) 中的 `add_title` |
 | 调用指定的内置模板、改转场、保存自己的宏 | [模板库与空时间线试插](references/insert.md) |
+| 只有 MCP，试插后要保留可编辑的标题 | [包装为复合片段再上轨](references/compound.md) |
 | 修改现有 Text+ 或宏中的文字 | [找控件、读旧值、写一次](references/controls.md)，用 [只读起步的 Lua](scripts/fusion.lua) |
 | 让已有 Fusion 标题的参数动起来 | [关键帧与时间坐标](references/keys.md) 中的 `keyframe_fusion` |
 

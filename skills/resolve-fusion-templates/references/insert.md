@@ -65,7 +65,7 @@ return {name=clip:GetName(),start=clip:GetStart()-t:GetStartFrame(),
 
 若目标是普通标题、Fusion 发生器、空 Fusion 合成，分别确认可用 `InsertTitleIntoTimeline(name)`、`InsertFusionGeneratorIntoTimeline(name)`、`InsertFusionCompositionIntoTimeline()`。不要挨个尝试。转场不能用标题插入法。部分版本提供 `TimelineItem.AddTransition`，必须以安装版本的签名、适用转场及有效余量为依据。Resolve Pilot 的片段列表可能跳过转场，不能把相邻片段索引当转场索引。
 
-试插成功后，从试验时间线复制该片段，切回工作副本，在已确认的空闲上层轨粘贴并核对落点。若无 UI 也无能保留模板实例的工具，报告仅完成试插。若用户接受烘焙结果，可将标题单独导出为带 Alpha 的影片，回到工作副本通过 `append_clips` 放上层。检查透明通道和上下层内容。若用户要求原生可编辑，保留试插对象，不把烘焙稿当替代品。
+仅有 MCP 且接受复合片段时，可走[复合片段路线](compound.md)。有界面时，试插成功后从试验时间线复制该片段，切回工作副本，在已确认的空闲上层轨粘贴并核对落点。若无 UI 也无能保留模板实例的工具，报告仅完成试插。若用户接受烘焙结果，可将标题单独导出为带 Alpha 的影片，回到工作副本通过 `append_clips` 放上层。检查透明通道和上下层内容。若用户要求原生可编辑，保留试插对象，不把烘焙稿当替代品。
 
 ## 做成自己的模板
 
