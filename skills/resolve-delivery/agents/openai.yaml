@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 渲染与交付"
+  short_description: "分清短试与整片渲染，核对任务编号、成片帧数、章节与音轨"
+  default_prompt: "用 $resolve-delivery 先在达芬奇试渲转场，再按整条时间线交付并校验画面与音轨。"
