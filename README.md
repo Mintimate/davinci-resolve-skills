@@ -4,6 +4,47 @@
 
 给小模型的用法很简单。先确认工程和权限，每次只读一个技能入口，遇到分支再打开对应参考。工具调用后根据返回值决定下一步。
 
+## 快速安装
+
+安装 [Node.js](https://nodejs.org/)（含 npm 和 npx）与 [Git](https://git-scm.com/) 后，可通过 [Skills CLI](https://github.com/vercel-labs/skills) 直接从 GitHub 安装全部 7 个技能。仓库公开后无需仓库成员权限，私有期间需要已获授权的 Git 访问方式。
+
+```sh
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g -y
+```
+
+`-g` 安装到用户级目录，省略时安装到当前项目。`-y` 跳过 Skills CLI 的交互确认。首次使用 npx 可能还会提示获取 CLI。默认按检测到的客户端安装；如需指定目标，请选下方一条命令。更新前先备份同名技能的本地改动。
+
+### 按需安装
+
+```sh
+# 只列出技能
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --list
+
+# 全局安装到 Codex
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g --agent codex -y
+
+# 在当前项目同时供 CodeBuddy 和 Claude Code 使用
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --agent codebuddy --agent claude-code -y
+
+# 只为当前项目的 Codex 安装 Fusion 模板技能
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-fusion-templates --agent codex -y
+```
+
+已有本地仓库或解压包时，进入包含本 README 的目录，用 `npx skills add . --list` 检查后执行 `npx skills add . -g -y`。没有 Node.js 时可以用 [Python 安装器](#python-安装器)。两种方式选一种即可。
+
+### 验证与首次调用
+
+1. 全局安装后运行 `npx skills list -g`，项目级安装后运行 `npx skills list`。核对所选技能后，新开客户端会话。
+2. 如需操控达芬奇，另行[连接 MCP](#连接-mcp)。只生成动效或分析本地媒体时，按[离线试跑](#离线试跑)准备依赖。安装技能不会自动安装 Resolve、MCP 服务、FFmpeg、字体或 Python 包。
+
+### 交给 AI 安装
+
+```text
+请用 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --list 列出技能。
+确认来源正确且没有同名本地修改后，用 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g -y 安装。
+用 npx skills list -g 核对结果。告诉我发现了哪些技能，先不要改动达芬奇工程。
+```
+
 ## 从任务开始
 
 | 我想做什么 | 先加载 | 可验证的结果 |
@@ -18,7 +59,7 @@
 
 [跟着做一次完整演练](examples/operator.md) · [已有内部模板改字](skills/resolve-fusion-templates/references/controls.md) · [制作可复用的宏](skills/resolve-fusion-templates/references/insert.md) · [分层动画参数](skills/resolve-motion/references/render.md)
 
-## 安装
+## Python 安装器
 
 在仓库根目录运行。脚本默认复制到 CODEX_HOME 下的 skills 目录，未设置时使用当前用户的 Codex 技能目录。已有同名目录会跳过，不会覆盖本地改动。
 
@@ -80,4 +121,4 @@ python3 tools/check_privacy.py --history --author Mintimate
 
 测试使用合成的测试信号、临时文件和 Lua 模拟对象。跳过的项目要单独核对。离线通过无法证明当前版本的模板、字体或编码器可用，真实任务先在副本做一条试验并看输出。隐私扫描是启发式检查，不能替代人工审阅。作者参数检查本仓库的提交身份，派生仓库请按自己实际的身份调整或省略该参数。
 
-仓库只包含说明、示例、脚本和测试。请把真实项目、录屏、字幕、渲染结果和含媒体路径的日志保留在本地工作区之外。任何公开分享都要单独确认内容、权限与范围。
+仓库只包含说明、示例、脚本和测试。请把真实项目、录屏、字幕、渲染结果和含媒体路径的日志放在仓库之外。任何公开分享都要单独确认内容、权限与范围。
