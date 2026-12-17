@@ -34,3 +34,5 @@ __pycache__/
 *.zip
 artifacts/
 out/
+
+local-skills/

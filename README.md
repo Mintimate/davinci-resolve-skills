@@ -1,0 +1,83 @@
+# DaVinci Resolve Skills
+
+面向中文剪辑任务的七个 Agent Skills。配合 **resolve-pilot MCP** 操作 DaVinci Resolve，也可以离线制作透明动画、试听音频和检查成片。作者 **Mintimate**。
+
+给小模型的用法很简单。先确认工程和权限，每次只读一个技能入口，遇到分支再打开对应参考。工具调用后根据返回值决定下一步。
+
+## 从任务开始
+
+| 我想做什么 | 先加载 | 可验证的结果 |
+|---|---|---|
+| 确认免费版连接、中文菜单和工程副本 | [resolve-session](skills/resolve-session/SKILL.md) | 工程、实际时间线规格、通道和备份 |
+| 插入补片，给旧卡换等长动画，修提前露页 | [resolve-edit](skills/resolve-edit/SKILL.md) | 帧区间、媒体 ID、备选镜头、前后关键画面 |
+| 修改现有标题、使用内置模板、给参数打键 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | 合成、节点、输入 ID、旧值与回读结果 |
+| 生成姓名条、逐条说明页或流程图 | [resolve-motion](skills/resolve-motion/SKILL.md) | 带 Alpha 的 MOV、逐帧验证与 MCP 放置参数 |
+| 调人声和配乐，保留响指等短音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | LUFS、真峰、音效位置、试听版、混音对比 |
+| 查卡顿、拖动、局部偏色或噪点 | [resolve-qc](skills/resolve-qc/SKILL.md) | 时间戳与运动候选分列，逐帧复看 |
+| 试渲、全片渲染、保留音轨与章节 | [resolve-delivery](skills/resolve-delivery/SKILL.md) | 指定任务状态、文件参数、完整解码与流校验 |
+
+[跟着做一次完整演练](examples/operator.md) · [已有内部模板改字](skills/resolve-fusion-templates/references/controls.md) · [制作可复用的宏](skills/resolve-fusion-templates/references/insert.md) · [分层动画参数](skills/resolve-motion/references/render.md)
+
+## 安装
+
+在仓库根目录运行。脚本默认复制到 CODEX_HOME 下的 skills 目录，未设置时使用当前用户的 Codex 技能目录。已有同名目录会跳过，不会覆盖本地改动。
+
+```sh
+python3 tools/install.py --list
+python3 tools/install.py --dry-run
+python3 tools/install.py
+```
+
+其他技能宿主可用 `--dest` 指定扫描目录，或复制所需的整个技能文件夹。下例仅安装连接和模板技能。
+
+```sh
+python3 tools/install.py --dest ./local-skills resolve-session resolve-fusion-templates
+```
+
+重新加载宿主的技能列表或新开会话。更新前先检查本地修改，可以先装到另一个目录再比较。所有示例以仓库根或当前技能文件夹为工作目录，注意示例上方的说明。
+
+## 连接 MCP
+
+安装技能只添加说明和本地脚本。要控制真实工程，在宿主中启用受信任的 resolve-pilot MCP 服务，启动达芬奇并打开目标工程。本仓库不安装服务端、不修改宿主的凭据或网络设置。
+
+1. 用宿主工具列表查找 `resolve_pilot_status` 和 `get_resolve_state`。若看到命名空间，保留它。若未出现，先检查服务端是否在宿主中启用。
+2. 在新会话中输入下方的只读任务。返回结果应包含真实通道和当前工程。返回 Lua 文本时按手动流程核实，不能直接汇报执行成功。
+3. 要使用内部模板，另外检查 `run_lua`、`add_title`、`keyframe_fusion`、`timeline_frames`。能力依版本与通道而异。没有 Lua 时，可在达芬奇检查器中按参考文档核对。
+4. 工具示例用 `tool_name({...})` 表示调用。选择实际工具，把括号里的 JSON 对象作为参数发送。不要把整行粘贴到终端。若用别的 MCP 服务器，应根据公开的参数定义映射，不能只换工具名。
+
+```text
+用 $resolve-session 只读核对当前工程、时间线帧率和画幅。说明可用通道，不要写入。
+```
+
+```text
+用 $resolve-fusion-templates 查看 V2 第二个同名标题的公开文字控件。
+如果文字由关键帧或表达式控制，先告诉我。只在确认的副本里改静态文案。
+```
+
+## 离线试跑
+
+- 推荐 Python 3.10+。视频与音频脚本需要 FFmpeg 和 ffprobe。动画生成还需要 Pillow 10+ 及可显示目标字符的字体。中文字体由操作者提供。
+- Lua 由 Resolve 或桥接通道执行。离线测试可选 Lua 5.1+ 或 LuaJIT。PyYAML 只用于仓库结构测试。
+- 推荐在虚拟环境安装开发依赖。示例采用虚构输入、无声动画和独立输出文件。高清生成前先跑小样。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+python3 skills/resolve-motion/scripts/render.py example.mov --style flow --frames 150 --fps 30 --track 3 --start 90 --timeline Cut_work
+python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --fps 30 --frames 150 --decode
+```
+
+生成器输出的是放置请求参数。它不会自动连接达芬奇。流程图和说明页在阅读阶段会遮住全屏，转场边缘会透出下方画面。姓名条只占局部。需要进入 Fusion 二次编辑时，使用模板技能。
+
+## 验收与隐私
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 tools/check_privacy.py
+python3 tools/check_privacy.py --history --author Mintimate
+```
+
+测试使用合成的测试信号、临时文件和 Lua 模拟对象。跳过的项目要单独核对。离线通过无法证明当前版本的模板、字体或编码器可用，真实任务先在副本做一条试验并看输出。隐私扫描是启发式检查，不能替代人工审阅。作者参数检查本仓库的提交身份，派生仓库请按自己实际的身份调整或省略该参数。
+
+仓库只包含说明、示例、脚本和测试。请把真实项目、录屏、字幕、渲染结果和含媒体路径的日志保留在本地工作区之外。任何公开分享都要单独确认内容、权限与范围。

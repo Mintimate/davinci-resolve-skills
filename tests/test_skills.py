@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+import re
+import unittest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SkillPackages(unittest.TestCase):
+    def test_skill_identity_and_interface(self):
+        entries = list((ROOT/"skills").glob("*/SKILL.md"))
+        self.assertEqual(len(entries), 7)
+        for file in entries:
+            with self.subTest(skill=file.parent.name):
+                title = file.parent.name
+                header, body = file.read_text(encoding="utf-8").split("---\n", 2)[1:]
+                front = yaml.safe_load(header)
+                self.assertEqual(front["name"], title)
+                self.assertRegex(title, r"^resolve-[a-z-]+$")
+                self.assertEqual(front["metadata"]["author"], "Mintimate")
+                self.assertTrue(front["description"])
+                self.assertLess(len(body.splitlines()), 100)
+                ui = yaml.safe_load((file.parent/"agents/openai.yaml").read_text(encoding="utf-8"))["interface"]
+                self.assertIn("$"+title, ui["default_prompt"])
+                self.assertTrue(25 <= len(ui["short_description"]) <= 64)
+
+    def test_local_links_and_json(self):
+        docs = [ROOT/"README.md"]
+        for d in ("examples", "skills"):
+            docs.extend((ROOT/d).rglob("*.md"))
+        for file in docs:
+            source = file.read_text(encoding="utf-8")
+            for dest in re.findall(r"\[[^\]]+\]\(([^)]+)\)", source):
+                if dest.startswith(("https:", "#")):
+                    continue
+                path = (file.parent / dest.split("#")[0]).resolve()
+                self.assertIn(ROOT, path.parents)
+                self.assertTrue(path.is_file(), (file.name, dest))
+            for body in re.findall(r"```json\n(.*?)\n```", source, re.S):
+                self.assertIsInstance(json.loads(body), dict)
