@@ -1,0 +1,4 @@
+interface:
+  display_name: "DaVinci Resolve 连接与开工"
+  short_description: "通过 MCP 核实工程、备份时间线并建立可回退的工作副本"
+  default_prompt: "用 $resolve-session 确认当前达芬奇工程和时间线，只读检查 MCP 可用能力。"
