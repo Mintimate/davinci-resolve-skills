@@ -1,0 +1,22 @@
+---
+name: resolve-edit
+description: 用 DaVinci Resolve MCP 剪辑或修补时间线，在原位更换视频、保留转场与时长、隐藏错误调色层、修正录屏错位。适用于已有剪辑上的精准落位与回读。编辑 Fusion 模板内部文字请用 resolve-fusion-templates。
+metadata:
+  author: Mintimate
+---
+
+# 对齐时间线和素材
+
+以 resolve-pilot 为例。首次调用 `resolve_pilot_status({})`。先确认读写通道、当前工程和原片的工作副本。没有副本先用 `resolve-session` 的步骤。只检查时不要复制或写入。
+
+1. 读 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":3})`，逐轨检查目标附近。核实片段名、来源、起帧、帧数、轨道开关及上方遮挡。先用 `timeline_frames` 看画面。空隙以实际位置判断。
+2. **选一种方法**。在空轨增加图层用 `append_clips`。同位置换等长视频用备选镜头。关掉调色或改变构图见 [轨道与剪点](references/cuts.md)。若要改模板里的控件，查看 `resolve-fusion-templates`。
+3. 用 `import_media({"bin":"Motion","paths":["LOCAL_MOV"]})` 导入允许使用的素材，先将 LOCAL_MOV 换为本机绝对路径。检查成功项、帧率、帧数、实际路径和 `media_pool_id`，拒绝离线素材或错版本。静帧与不同帧率片段要先确认持续时间处理方式。
+4. 用 [精确落位工具](references/placement.md) 生成请求。写之前打开 `open_page({"page":"edit"})` 并再次检查副本名。每次只发一个请求，出现部分成功先查现场。
+5. 比较前后总长度、该段起止、原上下层和左右剪点。执行生成的 `verify` 请求，看前一帧、首帧、中间、尾帧、后一帧。首尾透明的图层还要检查进入后与退出前。再听声音是否跟动作对齐。
+
+## 坐标速查
+
+- 随时说明单位。轨号从 1 开始，`set_clip_properties.indices` 沿用状态工具的 0 起片段索引。Lua 的数组和备选编号从 1 开始，原生轨道列表还可能包含转场。
+- 约定相对帧区间为 [S,E)，时长 N = E − S。播放器位置换秒后乘实际帧率。分数帧率用有理数。丢帧时间码按时间线换算，不能把显示的分号时间码直接当秒数。
+- `timeline_frames.positions.frame` 从时间线首帧算。`append_clips.record_seconds` 是片内秒，`in_seconds` 是源素材秒。原生 `GetStart()` 返回绝对帧时需减 `GetStartFrame()`。不要重复加一小时。

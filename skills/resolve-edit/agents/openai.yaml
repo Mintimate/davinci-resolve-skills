@@ -1,0 +1,4 @@
+interface:
+  display_name: "DaVinci Resolve 时间线剪辑"
+  short_description: "按实际帧率换镜头、加修补层，核验入点出点、层级与转场余量"
+  default_prompt: "用 $resolve-edit 为工作副本规划等长备选镜头替换，先给出只读核对结果。"
