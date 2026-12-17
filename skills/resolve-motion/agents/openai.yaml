@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 透明动效"
+  short_description: "用 MCP 或本地生成器制作姓名条、分行说明和流程动画"
+  default_prompt: "用 $resolve-motion 生成一段五秒的透明人物信息条，先验证首尾透明度。"
