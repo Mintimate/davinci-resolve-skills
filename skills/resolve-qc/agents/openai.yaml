@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 审片与诊断"
+  short_description: "区分鼠标跳帧、页面滚动、拖动卡顿和色偏，定位可复核的画面证据"
+  default_prompt: "用 $resolve-qc 只读检查录屏的鼠标跳动和转场，列出证据与不确定项。"
