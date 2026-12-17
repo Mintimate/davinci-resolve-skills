@@ -1,0 +1,113 @@
+"""Exercise generated run_lua payloads against a disposable Fusion double."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import unittest
+
+BASE = Path(__file__).resolve().parents[1] / "skills" / "resolve-fusion-templates"
+LUA = shutil.which("luajit") or shutil.which("lua")
+READ = dict(project="Demo", timeline="Cut_work", track=2, start=120)
+WRITE = dict(READ, original="Cut", project_id="p-demo", timeline_id="tl-copy",
+             clip_id="title-a", duration=90, expected="第一章", value="准备工作",
+             reg="TextPlus", tool="Caption", input="StyledText", apply=True)
+MOCK = """
+local writes, value = 0, "第一章"
+local pin = {
+ GetAttrs=function() return {INPS_ID="StyledText", INPS_DataType="Text"} end,
+ GetConnectedOutput=function() if connected then return {} end end,
+ GetExpression=function() return expr end
+}
+local text = {
+ GetAttrs=function() return {TOOLS_Name="Caption", TOOLS_RegID="TextPlus"} end,
+ GetInputList=function() return {x=pin} end,
+ GetInput=function() return value end,
+ SetInput=function(self, name, v)
+  writes=writes+1
+  assert(name=="StyledText")
+  if not ignore then value=v end
+ end
+}
+local comp = {
+ GetAttrs=function() return {COMPN_RenderStart=24} end,
+ GetToolList=function() return {text} end
+}
+local item = {
+ GetStart=function() return 1120 end,
+ GetUniqueId=function() return "title-a" end,
+ GetDuration=function() return 90 end,
+ GetFusionCompCount=function() return count or 1 end,
+ GetFusionCompByIndex=function(self,i) assert(i==1) return comp end,
+ GetFusionCompNameList=function() return {"A","B"} end
+}
+local copy = {
+ GetName=function() return "Cut_work" end,
+ GetStartFrame=function() return 1000 end,
+ GetUniqueId=function() return "tl-copy" end,
+ GetItemListInTrack=function(self,k,t)
+  assert(k=="video" and t==2)
+  return {{GetStart=function() return 1001 end},item,duplicate and item or nil}
+ end,
+ GetIsTrackLocked=function() return locked or false end
+}
+local original = {
+ GetName=function() return "Cut" end,
+ GetUniqueId=function() return "tl-old" end
+}
+local project = {
+ GetName=function() return "Demo" end,
+ GetUniqueId=function() return "p-demo" end,
+ GetTimelineCount=function() return 2 end,
+ GetTimelineByIndex=function(self,i) return ({copy,original})[i] end,
+ IsRenderingInProgress=function() return busy or false end
+}
+local rp={project=function() return project end,timeline=function() return copy end}
+"""
+
+
+def build(obj):
+    return subprocess.run([sys.executable, str(BASE / "scripts/request.py")],
+                          input=json.dumps(obj), text=True, capture_output=True)
+
+
+class Fusion(unittest.TestCase):
+    def test_guarded_payload(self):
+        for obj in [dict(READ, start=-1), dict(READ, track=0), dict(READ, apply=True),
+                    dict(READ, apply="false"), dict(WRITE, original="Cut_work"),
+                    dict(WRITE, value="bad\x00text"), dict(READ, extra="x")]:
+            self.assertNotEqual(build(obj).returncode, 0)
+
+    @unittest.skipUnless(LUA, "requires lua or luajit")
+    def test_lua(self):
+        attack = 'Line "1"\n"} error("must not execute") --'
+        cases = [
+            (READ, "", 'r.status=="LIST" and r.rows[1].id=="Caption"', 0),
+            (dict(READ,tool="Caption"), "", 'r.rows[1].id=="StyledText"', 0),
+            (dict(WRITE,apply=False), "", 'r.status=="READ" and r.value=="第一章"', 0),
+            (WRITE, "", 'r.status=="READ_BACK" and value=="准备工作"', 1),
+            (dict(WRITE,value=attack), "", 'r.status=="READ_BACK" and value==' + json.dumps(attack), 1),
+            (WRITE,"count=0",'r.status=="NO_COMP"',0),
+            (WRITE,"count=2",'r.status=="CHOOSE_COMP"',0),
+        ]
+        for flag in ["expr='time'", "expr=''", "connected=true",
+                     "pin.GetExpression=nil", "busy=true", "duplicate=true", "locked=true"]:
+            cases.append((WRITE,flag,None,0))
+        for key in ["project", "timeline", "input", "tool", "project_id", "timeline_id",
+                    "clip_id", "expected", "reg", "original"]:
+            cases.append((dict(WRITE,**{key:"other"}),"",None,0))
+        cases.append((WRITE,"ignore=true",None,1))
+        for data, flags, cond, expected in cases:
+            with self.subTest(data=data, flags=flags):
+                payload=build(data)
+                self.assertEqual(payload.returncode,0,payload.stderr)
+                code=json.loads(payload.stdout)["code"]
+                check="assert(ok and "+cond+",tostring(r))" if cond else "assert(not ok)"
+                script=(MOCK+"\n"+flags+"\nlocal ok,r=pcall(function()\n"+code+"\nend)\n"
+                        +check+f"\nassert(writes=={expected})")
+                r=subprocess.run([LUA,"-"],input=script,text=True,capture_output=True)
+                self.assertEqual(r.returncode,0,r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

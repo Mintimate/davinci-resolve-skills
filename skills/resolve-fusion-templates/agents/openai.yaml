@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fusion 内部模板与关键帧"
+  short_description: "定位内置标题、宏与发布控件，保护已有动画并核对关键帧"
+  default_prompt: "用 $resolve-fusion-templates 检查第二个同名标题的文字控件，确认没有动画驱动之后再修改副本。"

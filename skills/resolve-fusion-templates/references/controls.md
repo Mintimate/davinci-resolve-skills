@@ -1,0 +1,49 @@
+# 改一个已有的模板参数
+
+## 调用约定
+
+在本技能目录运行 `python3 scripts/request.py`，将下方 JSON 作为标准输入。输出的整个对象就是 `run_lua` 参数，交给 MCP 执行。这个生成器不连接 Resolve。无 Python 时可以读取 [fusion.lua](../scripts/fusion.lua)，只替换其首行的 Lua 表，把完整内容放到工具的 `code` 字段。文本含引号、换行等内容时优先用生成器。仅向可信的本机服务传递参数。
+
+例如，同名两段在 V2 的片内第 120 与 360 帧起，用户要第二段就传 360。
+
+以下假设 V2 上目标标题从相对帧 120 开始。在 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":2})` 的结果中核对片段名、时长、位置。项目不一定和时间线同帧率。脚本内部按 `tl:GetStartFrame() + start` 定位，只接受一个匹配对象，避免转场导致的索引错位。若对象重名、开头重叠、无效，先定位再继续。
+
+用户说「第二个同名标题」时，先把目标轨上的同名片段按实际起帧从早到晚排，再取得第二个的相对起帧。不要把索引 1 或其它动画的起帧当作这里的 start。
+
+## 依次调用
+
+**1. 找合成与节点。**
+
+```json
+{"project":"Demo","timeline":"Cut_work","track":2,"start":120}
+```
+
+读取 `result.status`。遇到 `NO_COMP` 时检查它是否是普通标题、复合片段、特效或烘焙进视频的图层。有多个合成时 `CHOOSE_COMP` 会列出名称，按实际的 1 起算 `comp` 索引继续探查；写入走检查器核准当前合成。不要自动添加新合成来“修复”缺失。
+
+`LIST` 每页返回至多 16 个对象，`total` 更大时传 `"skip":16` 继续。节点的 `id` 是实例名，`reg` 是工具类型。先看顶层发布控件，再看对应的 Text+。下面的 `Caption` 只是假设查询结果，不能照搬。
+
+**2. 找输入 ID。**
+
+```json
+{"project":"Demo","timeline":"Cut_work","track":2,"start":120,"tool":"Caption","filter":"text"}
+```
+
+`filter` 搜索输入 ID，去掉能列出整页所有类型。在画面和检查器上对号。UI 名称、节点类型和输入 ID 往往不同。原生 Text+ 常见类型 `TextPlus`，文字 ID 常为 `StyledText`。组或宏可能只发布了自定义名称。宏下的文字可能由主控驱动；此时选主控，别同时改里面的 Text+。可展开的组可在 Fusion 节点图中检查内部连接。对封装宏，只用公开控件。脚本仅遍历合成公开返回的节点，不猜递归接口、不解包模板。
+
+**3. 只查这一项。**
+
+```json
+{"project":"Demo","timeline":"Cut_work","track":2,"start":120,"tool":"Caption","input":"StyledText"}
+```
+
+`READ` 返回确认写入要用的身份、`duration`、`reg`、`type`、`driver` 与可序列化的当前静态文字或数值。只有已确认无修饰器、无表达式的 `static` 输入才可继续。驱动检查报错、连接对象不明、表达式返回空字符串、使用逐字符样式、共享或引用合成、文字类型不明时，在检查器核查，保留已有动画和格式。没有输出值时不可当作空字符串。
+
+**4. 只在确认的副本写一次静态文字。**
+
+示例中的标识、旧值、名称、帧数都须以第 3 步的回读替换。若目标是发布的自定义文本控件，还需核实它是标题文案而非路径、字体、脚本等字段，显式提供 `"published_text":true`。不要用于参数联动或有驱动的输入。
+
+```json
+{"project":"Demo","timeline":"Cut_work","original":"Cut","track":2,"start":120,"tool":"Caption","input":"StyledText","project_id":"p-demo","timeline_id":"tl-copy","clip_id":"title-a","reg":"TextPlus","duration":90,"expected":"第一章","value":"准备工作","apply":true}
+```
+
+检查 MCP 外层 `ok`、内部 `result.status == "READ_BACK"` 与 `value`。用第 3 步只读重查再抽帧。脚本比较身份和旧值，无法证明时间线是怎样复制来的，也没有事务回滚。若读取失败、写后不符、效果变空或发生并发修改，停止写入，查看副本；必要时从完好的原时间线另建副本。不要以批量改名、清空关键帧或覆盖源模板补救。
