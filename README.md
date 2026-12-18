@@ -89,6 +89,17 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 
 如果已将仓库下载或解压到项目下的 `davinci-resolve-skills/`，可将命令中的 GitHub 地址替换为 `./davinci-resolve-skills`。安装后可用 `npx skills list` 检查结果，并新开会话使其生效。更新前建议先备份对同名技能的本地修改。
 
+## Fusion 花字和转场怎么用
+
+模板相关的三个技能可以一起安装。已有仓库时直接打开对应步骤。下列任务都可以作为发给模型的第一句话。
+
+| 想做的事 | 可以直接交给模型的任务 |
+|---|---|
+| [复用包里的花字](skills/resolve-template-library/references/reuse.md) | 用 `$resolve-template-library` 检查我给的 .drfx，找能换字的气泡和短标题，跳过装饰贴纸，先别安装。 |
+| [保留逐字动画](skills/resolve-fusion-templates/references/first-title.md) | 用 `$resolve-fusion-templates` 在独立试验时间线试一条，把文案换成“灵感从哪来？”，看换字前后同样的六帧。 |
+| [新做 Text+ 动画](skills/resolve-fusion-recipes/references/recipes.md) | 用 `$resolve-fusion-recipes` 在试验标题上做弹跳、停留、缩小退场，核对峰值帧和最后一帧，保留可编辑关键帧。 |
+| [核对章节切换和花字时机](skills/resolve-template-library/references/cue.md) | 只读检查从章节卡回到人物的两秒转场。列出真正的剪点、叠加层和重复效果，再核对花字与原声的时间差。 |
+
 ## 技能总览（全部 13 个技能）
 
 按你要完成的剪辑任务选择对应技能，每次聚焦一项任务即可：
