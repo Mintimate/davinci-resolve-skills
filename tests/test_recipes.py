@@ -22,7 +22,7 @@ EXAMPLES = {
 
 class Recipes(unittest.TestCase):
     def test_documented_examples_emit_tool_arguments(self):
-        self.assertEqual(set(EXAMPLES), {"slide", "write_on", "scalar"})
+        self.assertEqual(set(EXAMPLES), {"slide", "write_on", "scalar", "pop"})
         for name, args in EXAMPLES.items():
             p = subprocess.run([sys.executable, str(SCRIPT)], input=json.dumps(args),
                                text=True, capture_output=True, check=True)
@@ -40,7 +40,10 @@ class Recipes(unittest.TestCase):
             self.assertTrue(all(set(x) == {field, "seconds"} for x in keys))
             self.assertEqual([round(x["seconds"] * 30) for x in keys],
                              result["check"]["local_key_frames"])
-            if name == "write_on":
+            if name == "pop":
+                self.assertEqual(result["check"]["local_key_frames"], [0, 10, 15, 79, 89])
+                self.assertAlmostEqual(keys[1]["value"], args["size"] * 1.1)
+            elif name == "write_on":
                 self.assertEqual([x["value"] for x in keys], [0, 1])
                 self.assertEqual(call["easing"], "linear")
             else:
@@ -52,6 +55,20 @@ class Recipes(unittest.TestCase):
         entry = (BASE / "SKILL.md").read_text(encoding="utf-8")
         args = json.loads(entry.split("```json\n", 1)[1].split("```", 1)[0])
         self.assertEqual(args, recipe.plan(EXAMPLES["write_on"])["keyframe_fusion"])
+
+    def test_pop_uses_original_size_and_adds_peak_to_grid(self):
+        q = dict(recipe="pop", kind="title", track=1, index=0, start=0, duration=120,
+                 timeline_frames=120, fps=24, tool="Title", reg="TextPlus", input="Size",
+                 type="Number", driver="static", existing_keys=0, comps=1, size=.09)
+        plan = recipe.plan(q)
+        self.assertEqual(plan["check"]["local_key_frames"], [0, 8, 12, 111, 119])
+        self.assertIn({"frame": 8}, plan["timeline_frames"]["positions"])
+        self.assertEqual([k["value"] for k in plan["keyframe_fusion"]["keys"]],
+                         [0, .099, .09, .09, 0])
+        for change in [{"input":"End"}, {"enter":2}, {"duration":20}, {"existing_keys":1},
+                       {"driver":"connected"}, {"size":0}, {"size":True}, {"reg":"Transform"}]:
+            with self.assertRaises(ValueError):
+                recipe.plan(dict(q, **change))
 
     def test_fractional_fps_and_timeline_edges(self):
         plan = recipe.plan(dict(EXAMPLES["slide"], fps="30000/1001", start=0, timeline_frames=90))

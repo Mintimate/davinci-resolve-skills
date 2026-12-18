@@ -7,7 +7,7 @@ import sys
 NUMERIC = {"write_type", "confirm_numeric", "min", "max"}
 FIELDS = {"project", "timeline", "track", "start", "comp", "tool", "input", "filter", "skip",
           "apply", "original", "project_id", "timeline_id", "clip_id", "reg", "duration",
-          "expected", "value", "published_text"} | NUMERIC
+          "expected", "value", "published_text", "caption"} | NUMERIC
 COUNTS = {"start", "track", "comp", "skip", "duration"}
 BOOL = {"apply", "published_text", "confirm_numeric"}
 
@@ -22,10 +22,21 @@ def components(v, kind):
     return values
 
 
+def unique(pairs):
+    if len(pairs) != len(dict(pairs)):
+        raise ValueError("duplicate field")
+    return dict(pairs)
+
+
 def build(data):
     if not isinstance(data, dict) or set(data) - FIELDS:
         raise ValueError("unknown field in request")
     required = {"project", "timeline", "track", "start"}
+    if "caption" in data:
+        if set(data) != required | {"caption", "original"} or data["original"] == data["timeline"]:
+            raise ValueError("caption is a read-only probe on a distinct copy, supply original")
+        if not isinstance(data["caption"], str) or not data["caption"].strip():
+            raise ValueError("supply nonempty caption text")
     if "input" in data or "filter" in data:
         required.add("tool")
     numeric = bool(data.keys() & NUMERIC)
@@ -69,7 +80,7 @@ def build(data):
 
 if __name__ == "__main__":
     try:
-        request = build(json.loads(sys.stdin.buffer.read().decode("utf-8")))
+        request = build(json.loads(sys.stdin.buffer.read().decode("utf-8"), object_pairs_hook=unique))
         print(json.dumps(request, ensure_ascii=True))
     except (ValueError, TypeError) as exc:
         raise SystemExit(str(exc)) from None

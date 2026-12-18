@@ -1,6 +1,6 @@
 ---
 name: resolve-fusion-templates
-description: 操作 DaVinci Resolve 已有的内置或第三方 Fusion 模板实例。用 MCP 探查节点与宏，修改静态文字、数值或二维位置，应用标题、发生器、效果或转场，保留已有动画。
+description: 复用 DaVinci Resolve 的 Fusion 标题、Vicco 花字、Text+ 和第三方模板实例，换字并保留 Follower 逐字动画。用 MCP 探查节点与宏，修改静态文字、数值或二维位置，应用标题、发生器、效果或转场。
 metadata:
   author: Mintimate
 ---
@@ -11,7 +11,7 @@ metadata:
 
 1. 调用 `resolve_pilot_status({})`。首次使用 `console` 先提醒用户暂时别同时输入。用 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":2})` 查目标轨，将 2 换成实际轨号。动画工具用法不明时再读 `get_workflow_guide({"name":"animation"})`。确认项目、当前时间线、时间线帧率、轨号和目标区间。
 2. 只问现状时保持只读。修改前在工作副本核对身份。例：项目 Demo，原时间线 Cut。若副本名未占用，用 `manage_timelines({"action":"duplicate","name":"Cut","new_name":"Cut_work"})`。重读状态，必要时用 `manage_timelines({"action":"open","name":"Cut_work"})`。遇到同名旧副本不要猜测归属。
-3. 按对象分流。
+3. **复用花字、换文案或新建原生动画** 直接按[先做一条](references/first-title.md)操作。已有可编辑实例从第 2 步开始。`request.py` 加 `caption` 先只读，确认 `CAPTION_READY` 的旧值与身份，再用 `result.request` 生成写入请求。不要拆组或改内部 Follower。其余任务按下表选一行。
 
 | 用户要什么 | 首选路径 |
 |---|---|

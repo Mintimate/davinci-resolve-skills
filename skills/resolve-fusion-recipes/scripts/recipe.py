@@ -31,7 +31,7 @@ def pair(value):
 
 def plan(q):
     require(isinstance(q, dict), "expected a JSON object")
-    specific = {"write_on": {"reg", "write_start"}, "slide": {"from", "to"},
+    specific = {"pop": {"reg", "size"}, "write_on": {"reg", "write_start"}, "slide": {"from", "to"},
                 "scalar": {"from", "to", "limits"}}
     name = q.get("recipe")
     require(isinstance(name, str) and name in specific, "unknown recipe")
@@ -45,19 +45,26 @@ def plan(q):
     for field in ("tool", "input"):
         text = q.get(field)
         require(isinstance(text, str) and text.strip() and text.isprintable(), f"invalid {field}")
+    rate = Fraction(str(q.get("fps")))
+    require(rate > 0, "expected positive fps")
+    if name == "pop":
+        q = {"enter": max(3, round(rate / 2)), "exit": max(2, round(rate / 3)), **q}
     for field in ("track", "index", "start", "duration", "timeline_frames", "enter", "exit"):
         v = q.get(field, 0 if field == "exit" else None)
         minimum = 0 if field in ("index", "start", "exit") else 1
         require(type(v) is int and v >= minimum, f"invalid {field}")
-    rate = Fraction(str(q.get("fps")))
-    require(rate > 0, "expected positive fps")
     start, last = q["start"], q["duration"] - 1
     enter, leave = q["enter"], q.get("exit", 0)
     require(start + last < q["timeline_frames"], "clip exceeds timeline")
     require(enter <= last and (not leave or enter + leave < last), "not enough frames")
     ease = q.get("easing", "linear" if name == "write_on" else "ease_in_out")
     require(ease in ("linear", "ease_in_out"), "invalid easing")
-    if name == "write_on":
+    if name == "pop":
+        require(q.get("reg") == "TextPlus" and q["input"] == "Size" and q.get("type") == "Number",
+                "pop requires TextPlus.Size (Number)")
+        lo, hi = 0, number(q.get("size"))
+        require(0 < hi <= 1 and enter >= 3, "check original Size and allow time to settle")
+    elif name == "write_on":
         require(q.get("reg") == "TextPlus" and q["input"] == "End" and q.get("type") == "Number",
                 "write_on requires TextPlus.End (Number)")
         require(number(q.get("write_start")) == 0, "confirm Write On Start = 0")
@@ -73,6 +80,8 @@ def plan(q):
         require(a < b and a <= lo <= b and a <= hi <= b, "out of range for this input")
     require(lo != hi, "identical endpoints")
     local = [(0, lo), (enter, hi)]
+    if name == "pop":
+        local.insert(1, (round(enter * 2 / 3), hi * 1.1))
     if leave:
         local.extend([(last-leave, hi), (last, lo)])
     key = "point" if name == "slide" else "value"
@@ -80,6 +89,7 @@ def plan(q):
     frames = {0, enter // 2, enter, (enter + last - leave) // 2, last}
     if leave:
         frames.update({last-leave, last-leave//2})
+    frames.update(frame for frame, _ in local)
     samples = {start + frame for frame in frames}
     samples.update({start-1, start+last+1})
     positions = [{"frame": f} for f in sorted(samples) if 0 <= f < q["timeline_frames"]]

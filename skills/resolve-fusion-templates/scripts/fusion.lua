@@ -12,8 +12,9 @@ end
 local project, tl = rp.project(), rp.timeline()
 assert(project:GetName() == q.project and tl:GetName() == q.timeline, "WRONG_CONTEXT")
 local origin = tl:GetStartFrame()
-local found
+local found,items = nil,0
 for _, clip in entries(tl:GetItemListInTrack("video", q.track)) do
+    items=items+1
     if clip:GetStart() == origin + q.start then
         assert(not found, "AMBIGUOUS_START")
         found = clip
@@ -37,7 +38,8 @@ local attrs = comp:GetAttrs()
 result.render_start = attrs.COMPN_RenderStart
 result.render_end = attrs.COMPN_RenderEnd
 local rows, node, target, kind, attr = {}
-for _, tool in entries(comp:GetToolList(false)) do
+local tools = comp:GetToolList(false)
+for _, tool in entries(tools) do
     local a = tool:GetAttrs()
     local name, reg = a.TOOLS_Name, a.TOOLS_RegID
     if q.tool and q.tool == name then
@@ -57,6 +59,44 @@ local function state(input)
     if connection or (connected and connected ~= 0) then return "connected" end
     if expression ~= nil then return "expression" end
     return "static"
+end
+-- Only published text controls on groups, or a direct, ungrouped Text+.
+-- Never pick comments, script editors, file choosers or a nested Follower.
+local function group(reg) return reg=="GroupOperator" or reg=="MacroOperator" end
+local function captionPin(reg,a)
+    if a.INPS_DataType~="Text" then return false end
+    if reg=="TextPlus" then return a.INPS_ID=="StyledText" end
+    if not group(reg) or a.INPID_InputControl~="TextEditControl" then return false end
+    local label=string.lower(a.INPS_Name or "")
+    local names={["文本"]=true,["样式文本"]=true,["标题"]=true,["文字"]=true,
+                 ["花字"]=true,text=true,["styled text"]=true,title=true,caption=true}
+    return names[label] and (a.INPS_ID:match("^Input%d+$") or
+           a.INPS_ID=="StyledText" or a.INPS_ID=="Text")
+end
+if q.caption then
+    assert(not q.apply and q.original and q.original~=q.timeline,"PROBE_ONLY")
+    local grouped=false
+    for _,r in ipairs(rows) do if group(r.reg) then grouped=true end end
+    local choices,selected={},nil
+    for _,tool in entries(tools) do
+        local a=tool:GetAttrs()
+        local reg=a.TOOLS_RegID
+        if group(reg) or (not grouped and reg=="TextPlus") then
+            for _,pin in entries(tool:GetInputList()) do
+                local b=pin:GetAttrs()
+                if b.INPS_ID and captionPin(reg,b) then
+                    selected=tool
+                    choices[#choices+1]={tool=a.TOOLS_Name,reg=reg,input=b.INPS_ID,
+                                         label=b.INPS_Name,driver=state(pin)}
+                end
+            end
+        end
+    end
+    result.candidates=choices
+    result.status="CHECK_CAPTION"
+    if #choices~=1 or choices[1].driver~="static" then return result end
+    q.tool,q.input=choices[1].tool,choices[1].input
+    node,result.reg=selected,choices[1].reg
 end
 if q.tool then
     assert(node, "NO_NODE")
@@ -118,6 +158,37 @@ if kind=="Number" then
     if finite(attr.INPN_MaxAllowed) then result.hard_max=attr.INPN_MaxAllowed end
 end
 result.status = "READ"
+-- Short path for a freshly inserted, untrimmed Text+ on an empty test timeline.
+-- Record facts only. The planner converts frame offsets to tool arguments.
+if not q.apply and q.track==1 and q.start==0 and items==1 and count==1 and
+   result.reg=="TextPlus" and q.input=="Size" and result.driver=="static" and
+   result.value and result.render_start==0 and result.render_end==result.duration-1 then
+    local ok,keys=pcall(function() return target:GetKeyFrames() end)
+    if ok and type(keys)=="table" and found:GetName()=="Text+" and
+       tl:GetEndFrame()-origin==result.duration then
+        local n=0
+        for _ in entries(keys) do n=n+1 end
+        result.existing_keys=n
+        if n==0 then
+            result.pop={recipe="pop",kind="title",track=1,index=0,start=0,comps=1,
+                reg=result.reg,tool=q.tool,input=q.input,type=kind,driver=result.driver,
+                existing_keys=n,size=result.value,duration=result.duration,
+                timeline_frames=result.duration,fps=tl:GetSetting("timelineFrameRate")}
+        end
+    end
+end
+if q.caption then
+    result.status="CHECK_CAPTION"
+    if result.driver=="static" and type(result.value)=="string" and
+       result.value~=q.caption and count==1 and captionPin(result.reg,attr) then
+        result.status="CAPTION_READY"
+        result.request={project=q.project,timeline=q.timeline,track=q.track,start=q.start,
+            project_id=result.project_id,timeline_id=result.timeline_id,clip_id=result.clip_id,
+            original=q.original,duration=result.duration,tool=q.tool,reg=result.reg,
+            input=q.input,expected=result.value,value=q.caption,published_text=true,apply=true}
+    end
+    return result
+end
 if q.apply ~= true then return result end
 -- One static control. Connections, expressions and ambiguous inputs stay untouched.
 assert(q.original and q.original ~= q.timeline and not project:IsRenderingInProgress(), "NO_WORK_COPY")
@@ -139,7 +210,8 @@ local expected, new = clean(q.expected), clean(q.value)
 assert(not sensitive and result.driver=="static" and equal(result.value,expected)
        and new~=nil and not equal(expected,new), "DYNAMIC_WRONG_TYPE_OR_CHANGED")
 if kind=="Text" then
-    assert(not q.write_type and (q.input=="StyledText" or q.published_text==true),
+    assert(not q.write_type and captionPin(result.reg,attr)
+           and (result.reg=="TextPlus" or q.published_text==true),
            "CHECK_PUBLIC_TEXT_CONTROL")
 else
     assert(q.write_type==kind and q.confirm_numeric==true and not q.published_text,

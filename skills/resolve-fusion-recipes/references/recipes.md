@@ -11,6 +11,14 @@
 - `enter` 指到达目标值的局部帧号，`exit` 是退出所用的帧间隔数。不写或填 0 就停在目标。退出时回到原始起点。有退出时，至少为停留留一个帧间隔。位置与数值默认 `ease_in_out`，也可用 `linear`。
 - `driver`、`existing_keys` 和 `comps` 来自人工或 MCP 核实。生成器不验证现场，未知时不要填入示例值。接口中的文字、数值与点不能混用。
 
+## 弹跳花字
+
+`recipe=pop` 只用于 TextPlus 的静态 Size。`size` 为实测原字号，峰值为它的 1.1 倍，停留时回原字号，退出时回 0。默认用约半秒入场、三分之一秒退出。显式 `exit=0` 会保持到尾帧。
+
+```json
+{"recipe":"pop","kind":"title","track":2,"index":0,"start":120,"duration":90,"timeline_frames":900,"fps":30,"tool":"Caption","reg":"TextPlus","input":"Size","type":"Number","size":0.08,"driver":"static","existing_keys":0,"comps":1,"enter":15,"exit":10}
+```
+
 ## 逐字显示
 
 仅用于已验证的 Text+，注册类型 TextPlus，Write On 的 Start 已核实为静态 0，目标 End 原本允许全句显示。只修改 End，保留文字和排版。用检查器确认这个模板实际使用此输入。若设置退出，文字会反向收回。

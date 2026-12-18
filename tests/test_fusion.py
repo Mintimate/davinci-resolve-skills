@@ -82,6 +82,12 @@ class Fusion(unittest.TestCase):
                     dict(WRITE, value="bad\x00text"), dict(READ, extra="x")]:
             self.assertNotEqual(build(obj).returncode, 0)
 
+    def test_caption_probe_is_read_only(self):
+        probe = dict(READ, caption="新文案", original="Cut")
+        for data in [dict(probe, apply=True), dict(probe, tool="T"), dict(probe, caption="  "),
+                     dict(probe, original="Cut_work"), dict(READ, caption="a")]:
+            self.assertNotEqual(build(data).returncode, 0)
+
     def test_numeric_validation(self):
         for obj in [dict(NUMBER, value=True), dict(NUMBER, min=.5),
                     dict(NUMBER, expected=float("nan")), dict(NUMBER, value=float("inf")),
@@ -112,6 +118,50 @@ class Fusion(unittest.TestCase):
                     "clip_id", "expected", "reg", "original"]:
             cases.append((dict(WRITE,**{key:"other"}),"",None,0))
         cases.append((WRITE,"ignore=true",None,1))
+        probe = dict(READ, caption="新文案", original="Cut")
+        macro = """
+local published = {
+    GetAttrs=function() return {INPS_ID="Input27", INPS_DataType="Text",
+        INPID_InputControl=widget or "TextEditControl", INPS_Name=label or "文本"} end,
+    GetConnectedOutput=pin.GetConnectedOutput, GetExpression=pin.GetExpression
+}
+local group = {
+    GetAttrs=function() return {TOOLS_Name="Group",TOOLS_RegID="GroupOperator"} end,
+    GetInputList=function() return {published,extra and published or nil,__flags=1} end,
+    GetInput=text.GetInput, SetInput=function(self,k,v)
+        assert(k=="Input27")
+        writes=writes+1
+        value=v
+    end
+}
+comp.GetToolList=function() return {named=text, g=group, __flags=1} end
+"""
+        direct = """
+copy.GetItemListInTrack=function() return {item,__flags=1} end
+item.GetStart=function() return 1000 end
+item.GetName=function() return "Text+" end
+copy.GetEndFrame=function() return 1090 end
+copy.GetSetting=function() return "30" end
+comp.GetAttrs=function() return {COMPN_RenderStart=0, COMPN_RenderEnd=89} end
+pin.GetKeyFrames=function() return {__flags=3, [5]=hasKey and 1 or nil} end
+pin.GetAttrs=function() return {INPS_ID="Size",INPS_DataType="Number"} end
+value=0.08
+"""
+        size = dict(READ, track=1, start=0, tool="Caption", input="Size")
+        ready = dict(WRITE, input="Input27", tool="Group", reg="GroupOperator", published_text=True)
+        cases.extend([
+            (probe, "", 'r.status=="CAPTION_READY" and r.request.expected=="第一章"', 0),
+            (probe, macro, 'r.request.input=="Input27" and r.request.tool=="Group" '
+             'and r.request.apply and r.request.clip_id=="title-a" and r.request.value=="新文案"', 0),
+            (ready, macro, 'r.status=="READ_BACK" and value=="准备工作"', 1),
+            (size, direct, 'r.pop.tool=="Caption" and r.pop.size==0.08 and r.pop.index==0', 0),
+            (size, direct+"hasKey=true", "not r.pop", 0),
+            (size, direct+"connected=true", "not r.pop", 0),
+        ])
+        for condition in ["extra=true", "connected=true", 'expr="time"', 'label="脚本"',
+                          'widget="FontFileControl"', 'label="Comments"']:
+            cases.append((probe, macro+condition, 'r.status=="CHECK_CAPTION" and not r.request', 0))
+            cases.append((ready, macro+condition, None, 0))
         scalar = """
 value=.2
 pin.GetAttrs=function()
