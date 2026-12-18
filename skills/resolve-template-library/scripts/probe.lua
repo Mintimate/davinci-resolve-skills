@@ -52,8 +52,27 @@ assert(target<t:GetEndFrame(),"OUTSIDE_TIMELINE")
 local clips=t:GetItemListInTrack("video",q.track)
 assert(type(clips)=="table","UNAVAILABLE_TRACK")
 if q.kind=="transition" then
+    -- A card may sit above continuous footage. Show every nearby edge, even
+    -- when the selected track is missing one side or contains a transition.
     local left,right
     report.overlaps=0
+    report.cut=q.frame
+    report.timeline_frames=t:GetEndFrame()-base
+    report.nearby={}
+    for track=1,t:GetTrackCount("video") do
+        if t:GetIsTrackEnabled("video",track) then
+            for _,item in entries(t:GetItemListInTrack("video",track)) do
+                local s,e=item:GetStart()-base,item:GetEnd()-base
+                if s<=q.frame+q.frames and e>=q.frame-q.frames then
+                    local row={track=track,start=s,finish=e}
+                    local ok,enabled=pcall(function() return item:GetClipEnabled() end)
+                    if ok and type(enabled)=="boolean" then row.enabled=enabled end
+                    if #report.nearby<48 then table.insert(report.nearby,row)
+                    else report.truncated=true end
+                end
+            end
+        end
+    end
     for _,item in entries(clips) do
         if item:GetEnd()==target then assert(not left,"AMBIGUOUS_LEFT");left=item end
         if item:GetStart()==target then assert(not right,"AMBIGUOUS_RIGHT");right=item end

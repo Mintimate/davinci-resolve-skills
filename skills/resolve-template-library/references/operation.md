@@ -32,7 +32,7 @@ python3 scripts/prepare.py title --project Demo --timeline Title_scratch --proje
 
 ## 转场
 
-以 V1 上片内第 240 帧的剪点为例，计划居中放 30 帧的转场。先检查工作副本。
+卡片覆盖主画面或已有扫光时，先定位[实际可见的剪点](cue.md)。检查返回的 `nearby` 各层边界。以 V1 上片内第 240 帧的剪点为例，计划居中放 30 帧的转场。先检查工作副本。
 
 ```sh
 python3 scripts/prepare.py transition --project Demo --timeline Cut_work --track 1 --frame 240 --frames 30

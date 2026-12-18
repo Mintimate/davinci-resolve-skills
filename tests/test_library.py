@@ -156,7 +156,8 @@ class Prepare(unittest.TestCase):
     def test_transition_and_effect_are_read_only(self):
         self.check(code("transition","--frame","70","--frames","9"),
                    "busy=true; local d=run();assert(d.status=='POSSIBLE_SHORT_HANDLES' "
-                   "and d.required_each==5 and not d.written and count==0)")
+                   "and d.required_each==5 and #d.nearby==2 and d.nearby[1].start==70 "
+                   "and d.nearby[2].finish==70 and d.cut==70 and not d.written and count==0)")
         self.check(code("effect","--frame","0"),
                    "busy=true;local d=run();assert(d.clip_id=='c' and d.effect_count==1 "
                    "and not d.written and count==0)")

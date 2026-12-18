@@ -1,6 +1,6 @@
 ---
 name: resolve-template-library
-description: 查找任意来源的达芬奇内置或第三方模板。扫描本机 .drfx、.zip、.setting 和宏，按名字、分类或包名检索，区分标题、发生器、转场、效果和 Fusion 素材，检查剪点余量，在空时间线试插。要改已有控件时转到 resolve-fusion-templates。
+description: 查找并复用 DaVinci Resolve 和 Vicco 等第三方模板文件。区分花字与贴纸，检查章节卡转场落点、时长和花字对词。扫描本机 .drfx、.zip、.setting 和宏，按名字、分类或包名检索，区分标题、发生器、转场、效果和 Fusion 素材，检查剪点余量，在空时间线试插。要改已有控件时转到 resolve-fusion-templates。
 metadata:
   author: Mintimate
 ---
@@ -8,6 +8,11 @@ metadata:
 # 通用模板库
 
 先判断用户要找模板、试用模板，还是修改时间线上已有实例。已有实例可直接检查控件。只问库里有什么时只做第 1 步。
+
+## 先选任务
+
+- **有 .drfx 或 .setting，要复用花字**　用[文件复用](references/reuse.md)里的 `catalog.py --inspect` 比较候选。`probe_caption` 才进入试插，其他状态按表检查。已有实例直接交给 `resolve-fusion-templates`。需要单独文件时用 `variant.py` 另存。
+- **转场偏早、做两秒转场、花字对不上原声**　先用[画面与原声对齐](references/cue.md)里的 `cue.py` 检查帧区间，再查剪点与余量。同一 MediaIn 接两次不能形成双镜头切换。
 
 ## 1　找候选
 
