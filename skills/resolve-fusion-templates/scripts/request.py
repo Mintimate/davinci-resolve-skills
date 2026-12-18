@@ -1,13 +1,25 @@
-"""Encode the first line of fusion.lua safely. Reads JSON on stdin. No MCP or file writes."""
+"""Build run_lua arguments from JSON on stdin. No connection to Resolve."""
 import json
+import math
 from pathlib import Path
 import sys
 
+NUMERIC = {"write_type", "confirm_numeric", "min", "max"}
 FIELDS = {"project", "timeline", "track", "start", "comp", "tool", "input", "filter", "skip",
           "apply", "original", "project_id", "timeline_id", "clip_id", "reg", "duration",
-          "expected", "value", "published_text"}
+          "expected", "value", "published_text"} | NUMERIC
 COUNTS = {"start", "track", "comp", "skip", "duration"}
-BOOL = {"apply", "published_text"}
+BOOL = {"apply", "published_text", "confirm_numeric"}
+
+
+def components(v, kind):
+    values = [v] if kind == "Number" else v
+    if type(values) is not list or len(values) != (1 if kind == "Number" else 2):
+        raise ValueError("expected one Number or an [x,y] Point")
+    if any(type(x) not in {int, float} or abs(x) > 2**53 - 1 or not math.isfinite(x)
+           for x in values):
+        raise ValueError("expected finite, exactly representable numeric parameters")
+    return values
 
 
 def build(data):
@@ -16,6 +28,12 @@ def build(data):
     required = {"project", "timeline", "track", "start"}
     if "input" in data or "filter" in data:
         required.add("tool")
+    numeric = bool(data.keys() & NUMERIC)
+    if numeric:
+        required.update(NUMERIC | {"expected", "value", "input", "tool"})
+        if (data.get("write_type") not in ("Number", "Point") or
+                data.get("confirm_numeric") is not True or "published_text" in data):
+            raise ValueError("confirm a Number or Point control explicitly")
     if data.get("apply") is True:
         required.update({"original", "project_id", "timeline_id", "clip_id", "reg",
                          "duration", "tool", "input", "expected", "value"})
@@ -23,6 +41,11 @@ def build(data):
             raise ValueError("choose a distinct work copy")
     if not required <= data.keys():
         raise ValueError("missing: " + ", ".join(sorted(required - data.keys())))
+    if numeric:
+        for lo, hi, new in zip(*(components(data[key], data["write_type"])
+                                  for key in ("min", "max", "value"))):
+            if not lo <= new <= hi:
+                raise ValueError("requested value exceeds the confirmed range")
     params = []
     for k, v in data.items():
         if k in COUNTS:
@@ -31,6 +54,11 @@ def build(data):
         elif k in BOOL:
             if type(v) is not bool:
                 raise ValueError("expected a JSON boolean")
+        elif numeric and k in {"expected", "value", "min", "max"}:
+            comps = components(v, data["write_type"])
+            literal = ",".join(json.dumps(x, allow_nan=False) for x in comps)
+            params.append(k + "=" + ("{" + literal + "}" if len(comps) == 2 else literal))
+            continue
         elif (not isinstance(v, str) or (not v and k not in {"expected", "value"})
               or any(ord(c) < 32 and c not in "\n\t\r" for c in v)):
             raise ValueError("invalid text parameter")

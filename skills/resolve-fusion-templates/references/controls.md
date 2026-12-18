@@ -36,9 +36,11 @@
 {"project":"Demo","timeline":"Cut_work","track":2,"start":120,"tool":"Caption","input":"StyledText"}
 ```
 
-`READ` 返回确认写入要用的身份、`duration`、`reg`、`type`、`driver` 与可序列化的当前静态文字或数值。只有已确认无修饰器、无表达式的 `static` 输入才可继续。驱动检查报错、连接对象不明、表达式返回空字符串、使用逐字符样式、共享或引用合成、文字类型不明时，在检查器核查，保留已有动画和格式。没有输出值时不可当作空字符串。
+`READ` 返回确认写入要用的身份、`duration`、`reg`、`type`、`driver` 与可序列化的当前文字、数值或二维点。涉及文件、路径、按钮或脚本的部分 ID 会隐藏值，避免自动写入。不要回显私有字段。只有已确认无修饰器、无表达式的 `static` 输入才可继续。驱动检查报错、连接对象不明、表达式返回空字符串、使用逐字符样式、共享或引用合成、文字类型不明时，在检查器核查，保留已有动画和格式。没有输出值时不可当作空字符串。
 
-**4. 只在确认的副本写一次静态文字。**
+**4. 只在确认的副本上选择一种写入方式。**
+
+### 静态文字
 
 示例中的标识、旧值、名称、帧数都须以第 3 步的回读替换。若目标是发布的自定义文本控件，还需核实它是标题文案而非路径、字体、脚本等字段，显式提供 `"published_text":true`。不要用于参数联动或有驱动的输入。
 
@@ -46,4 +48,26 @@
 {"project":"Demo","timeline":"Cut_work","original":"Cut","track":2,"start":120,"tool":"Caption","input":"StyledText","project_id":"p-demo","timeline_id":"tl-copy","clip_id":"title-a","reg":"TextPlus","duration":90,"expected":"第一章","value":"准备工作","apply":true}
 ```
 
-检查 MCP 外层 `ok`、内部 `result.status == "READ_BACK"` 与 `value`。用第 3 步只读重查再抽帧。脚本比较身份和旧值，无法证明时间线是怎样复制来的，也没有事务回滚。若读取失败、写后不符、效果变空或发生并发修改，停止写入，查看副本；必要时从完好的原时间线另建副本。不要以批量改名、清空关键帧或覆盖源模板补救。
+### 静态数值或二维点
+
+先去掉 `apply`、`expected`、`value`、`write_type`、`confirm_numeric`、`min`、`max`，按第 3 步只读。下例假设工具名为 Mover，类型为 Transform。以刚刚读回的身份、控件 ID 和旧值为准。
+
+- 只对已核实的连续数值或位置使用。确认这是要调整的公开控件并核对单位，再传 `confirm_numeric=true` 和与 `type` 完全相同的 `write_type`。缺少控件界面类型时，手动确认。禁止用于复选框、枚举、按钮、素材路径、脚本或未知控件。
+- `min`、`max` 是本次允许的新值范围，包含端点。按用户要求和检查器确定，不放宽限制来绕过失败。数值还要满足已返回的 `hard_min`、`hard_max`。仅接受有限 JSON 数字。
+- 位置用 `[x,y]`。常见二维中心控件以左下为原点。读取时忽略第三项 0，拒绝非零第三项、缺轴或额外字段。点控件的上下界各有两个分量。示例的 0 到 1 仅限画面内操作。
+
+**数值示例**　将静态大小从 1 调为 1.05，允许范围为 0.9 至 1.1。
+
+```json
+{"project":"Demo","timeline":"Cut_work","original":"Cut","track":2,"start":120,"tool":"Mover","input":"Size","project_id":"p-demo","timeline_id":"tl-copy","clip_id":"title-a","reg":"Transform","duration":90,"expected":1,"value":1.05,"write_type":"Number","confirm_numeric":true,"min":0.9,"max":1.1,"apply":true}
+```
+
+**二维点示例**　仅当查明 Center 是静态 Point 时才发送。切勿把位置动画改成静态值。
+
+```json
+{"project":"Demo","timeline":"Cut_work","original":"Cut","track":2,"start":120,"tool":"Mover","input":"Center","project_id":"p-demo","timeline_id":"tl-copy","clip_id":"title-a","reg":"Transform","duration":90,"expected":[0.5,0.5],"value":[0.5,0.4],"write_type":"Point","confirm_numeric":true,"min":[0,0],"max":[1,1],"apply":true}
+```
+
+### 复核
+
+数值按分量允许绝对误差 0.000001。两次写后回读必须符合目标，精度不足时改用检查器核实。检查 MCP 外层 `ok`、内部 `result.status == "READ_BACK"` 与 `value`。用第 3 步只读重查再抽帧。脚本比较身份和旧值，无法证明时间线是怎样复制来的，也没有事务回滚。若读取失败、写后不符、效果变空或发生并发修改，停止写入，查看副本；必要时从完好的原时间线另建副本。不要以批量改名、清空关键帧或覆盖源模板补救。

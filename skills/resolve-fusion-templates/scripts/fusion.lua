@@ -27,7 +27,7 @@ local comp = assert(found:GetFusionCompByIndex(q.comp or 1), "BAD_COMP")
 local attrs = comp:GetAttrs()
 result.render_start = attrs.COMPN_RenderStart
 result.render_end = attrs.COMPN_RenderEnd
-local rows, node, target, kind = {}
+local rows, node, target, kind, attr = {}
 for _, tool in pairs(comp:GetToolList(false)) do
     local a = tool:GetAttrs()
     local name, reg = a.TOOLS_Name, a.TOOLS_RegID
@@ -56,7 +56,7 @@ if q.tool then
         local id = a.INPS_ID
         if id and q.input == id then
             assert(not target, "AMBIGUOUS_INPUT")
-            target, kind = pin, a.INPS_DataType
+            target, kind, attr = pin, a.INPS_DataType, a
         elseif id and not q.input and
             (not q.filter or string.find(string.lower(id),string.lower(q.filter),1,true)) then
             rows[#rows+1] = {id=id, label=a.INPS_Name, type=a.INPS_DataType}
@@ -73,13 +73,44 @@ if not q.input then
 end
 assert(target, "NO_INPUT")
 result.id, result.type, result.driver = q.input, kind, state(target)
-if kind == "Text" or kind == "Number" then
-    local value = node:GetInput(q.input)
-    if type(value) == "string" or type(value) == "number" then result.value = value end
+local function finite(n)
+    return type(n)=="number" and n==n and math.abs(n)<math.huge
+end
+local function point(v)
+    if type(v)~="table" or not finite(v[1]) or not finite(v[2]) then return nil end
+    for k, val in pairs(v) do
+        if k~=1 and k~=2 and not (k==3 and val==0) then return nil end
+    end
+    return {v[1],v[2]}
+end
+local function clean(v)
+    if kind=="Text" and type(v)=="string" then return v end
+    if kind=="Number" and finite(v) then return v end
+    if kind=="Point" then return point(v) end
+end
+local function equal(a,b)
+    if a==nil or b==nil then return false end
+    if kind=="Text" then return a==b end
+    if kind=="Number" then return math.abs(a-b)<=1e-6 end
+    return math.abs(a[1]-b[1])<=1e-6 and math.abs(a[2]-b[2])<=1e-6
+end
+local control = tostring(attr.INPID_InputControl or "")
+result.control = control
+local sensitive = false
+local key = string.lower(q.input .. " " .. control)
+for _,word in ipairs({"file","path","script","command","execute","button","browse","folder","password","url"}) do
+    if key:find(word,1,true) then sensitive=true end
+end
+if not sensitive and (kind=="Text" or kind=="Number" or kind=="Point") then
+    result.value = clean(node:GetInput(q.input))
+end
+if kind=="Number" then
+    if finite(attr.INPN_MinAllowed) then result.hard_min=attr.INPN_MinAllowed end
+    if finite(attr.INPN_MaxAllowed) then result.hard_max=attr.INPN_MaxAllowed end
 end
 result.status = "READ"
 if q.apply ~= true then return result end
--- Compare-and-set only a static text field. Do not alter curves or connections.
+-- One static control. Connections, expressions and ambiguous inputs stay untouched.
 assert(q.original and q.original ~= q.timeline and not project:IsRenderingInProgress(), "NO_WORK_COPY")
 local original
 for i=1,project:GetTimelineCount() do
@@ -95,14 +126,35 @@ assert(result.project_id and result.timeline_id and result.clip_id and
        result.clip_id == q.clip_id and result.reg and result.reg == q.reg and
        result.duration == q.duration, "STALE_SELECTION")
 assert(count == 1 and tl:GetIsTrackLocked("video", q.track) == false, "LOCKED_OR_MULTI_COMP")
-assert(result.driver == "static" and kind == "Text" and type(q.expected) == "string" and
-       type(q.value) == "string" and q.value ~= q.expected and result.value == q.expected,
-       "DYNAMIC_WRONG_TYPE_OR_CHANGED")
-assert(q.input == "StyledText" or q.published_text == true, "CHECK_PUBLIC_TEXT_CONTROL")
-assert(tl:GetUniqueId() == rp.timeline():GetUniqueId() and state(target) == "static" and
-       node:GetInput(q.input) == q.expected, "RECHECK_SELECTION")
-local accepted = node:SetInput(q.input, q.value)
-assert(accepted ~= false and node:GetInput(q.input) == q.value and state(target) == "static",
-       "WRITE_UNVERIFIED_CHECK_COPY")
-result.status, result.value = "READ_BACK", q.value
+local expected, new = clean(q.expected), clean(q.value)
+assert(not sensitive and result.driver=="static" and equal(result.value,expected)
+       and new~=nil and not equal(expected,new), "DYNAMIC_WRONG_TYPE_OR_CHANGED")
+if kind=="Text" then
+    assert(not q.write_type and (q.input=="StyledText" or q.published_text==true),
+           "CHECK_PUBLIC_TEXT_CONTROL")
+else
+    assert(q.write_type==kind and q.confirm_numeric==true and not q.published_text,
+           "CHECK_NUMERIC_CONTROL")
+    local valid = {SliderControl=true, ScrewControl=true, RangeControl=true,
+                   ColorControl=true, OffsetControl=true, PointControl=true,
+                   AngleControl=true, PositionControl=true}
+    assert(control=="" or valid[control], "CHECK_WIDGET_IN_INSPECTOR")
+    local lo, hi = clean(q.min), clean(q.max)
+    assert(lo and hi, "MISSING_BOUNDS")
+    if kind=="Number" then
+        assert(new>=lo and new<=hi, "USER_RANGE")
+        assert((attr.INPN_MinAllowed==nil or (result.hard_min and new>=result.hard_min))
+            and (attr.INPN_MaxAllowed==nil or (result.hard_max and new<=result.hard_max)),
+            "HARD_LIMIT")
+    else
+        for i=1,2 do assert(lo[i]<=new[i] and new[i]<=hi[i], "USER_RANGE") end
+    end
+end
+assert(tl:GetUniqueId()==rp.timeline():GetUniqueId() and state(target)=="static" and
+       equal(clean(node:GetInput(q.input)),expected), "RECHECK_SELECTION")
+local accepted = node:SetInput(q.input,new)
+local observed = clean(node:GetInput(q.input))
+assert(accepted~=false and equal(observed,new) and state(target)=="static" and
+       equal(clean(node:GetInput(q.input)),new), "WRITE_UNVERIFIED_CHECK_COPY")
+result.status,result.value = "READ_BACK",observed
 return result

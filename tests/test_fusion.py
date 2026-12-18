@@ -12,6 +12,10 @@ READ = dict(project="Demo", timeline="Cut_work", track=2, start=120)
 WRITE = dict(READ, original="Cut", project_id="p-demo", timeline_id="tl-copy",
              clip_id="title-a", duration=90, expected="第一章", value="准备工作",
              reg="TextPlus", tool="Caption", input="StyledText", apply=True)
+NUMBER = dict(WRITE, input="Size", write_type="Number", min=0, max=1,
+              confirm_numeric=True, expected=.2, value=.4)
+POINT = dict(NUMBER, input="Center", write_type="Point", min=[0,0], max=[1,1],
+             expected=[.5,.5], value=[.45,.8])
 MOCK = """
 local writes, value = 0, "第一章"
 local pin = {
@@ -78,6 +82,17 @@ class Fusion(unittest.TestCase):
                     dict(WRITE, value="bad\x00text"), dict(READ, extra="x")]:
             self.assertNotEqual(build(obj).returncode, 0)
 
+    def test_numeric_validation(self):
+        for obj in [dict(NUMBER, value=True), dict(NUMBER, min=.5),
+                    dict(NUMBER, expected=float("nan")), dict(NUMBER, value=float("inf")),
+                    dict(NUMBER, value="0.4"), dict(NUMBER, confirm_numeric=False),
+                    dict(NUMBER, published_text=True), dict(POINT, min=0),
+                    dict(POINT, value=[.3]), dict(POINT, value=[0,1,0]),
+                    dict(POINT, expected=[.2,True]), dict(POINT, value=[.5,-.2]),
+                    dict(POINT, expected={"x":1, "y":2}), dict(WRITE, value=.4)]:
+            with self.subTest(obj=obj):
+                self.assertNotEqual(build(obj).returncode, 0)
+
     @unittest.skipUnless(LUA, "requires lua or luajit")
     def test_lua(self):
         attack = 'Line "1"\n"} error("must not execute") --'
@@ -97,6 +112,57 @@ class Fusion(unittest.TestCase):
                     "clip_id", "expected", "reg", "original"]:
             cases.append((dict(WRITE,**{key:"other"}),"",None,0))
         cases.append((WRITE,"ignore=true",None,1))
+        scalar = """
+value=.2
+pin.GetAttrs=function()
+    return {INPS_ID="Size",INPS_DataType="Number",INPN_MinAllowed=0,
+            INPN_MaxAllowed=.7,INPID_InputControl=widget or "SliderControl"}
+end
+text.SetInput=function(self,k,v)
+    writes=writes+1
+    assert(k=="Size" and type(v)=="number")
+    value=v+1e-8
+    if reject then return false end
+end
+"""
+        point = """
+value={.5,.5,0}
+pin.GetAttrs=function()
+    return {INPS_ID="Center",INPS_DataType="Point",INPID_InputControl="OffsetControl"}
+end
+text.SetInput=function(self,k,v)
+    writes=writes+1
+    assert(k=="Center" and #v==2 and v[1]==.45)
+    value={v[1],v[2],0}
+end
+"""
+        path = """
+pin.GetAttrs=function() return {INPS_ID="FileName",INPS_DataType="Text"} end
+"""
+        cases.extend([
+            (dict(NUMBER, apply=False), scalar, 'r.status=="READ" and r.hard_max==.7', 0),
+            (NUMBER, scalar, 'r.status=="READ_BACK" and math.abs(r.value-.4)<1e-6', 1),
+            (dict(NUMBER, value=.8), scalar, None, 0),
+            (dict(NUMBER, expected=.1), scalar, None, 0),
+            (NUMBER, scalar + 'widget="ComboControl"', None, 0),
+            (NUMBER, scalar + 'widget="ActionButton"', None, 0),
+            (NUMBER, scalar + 'reject=true', None, 1),
+            (dict(NUMBER, input="StyledText"), "", None, 0),
+            (dict(POINT, apply=False), point, 'r.status=="READ" and #r.value==2', 0),
+            (POINT, point, 'r.status=="READ_BACK" and r.value[2]==.8', 1),
+            (POINT, point + 'value={.5,.5,3}', None, 0),
+            (POINT, point + 'value={.5,.5,x=1}', None, 0),
+            (POINT, point + 'value={.5,0/0}', None, 0),
+            (POINT, point + 'connected=true', None, 0),
+            (NUMBER, scalar + 'expr="time"', None, 0),
+            (POINT, point + 'item.GetUniqueId=function()return "new" end', None, 0),
+            (dict(WRITE,input="FileName",published_text=True),path,None,0),
+            (dict(WRITE,input="FileName",apply=False),path,'r.value==nil',0),
+            (NUMBER, scalar + """
+local i=0
+text.GetInput=function() i=i+1 if i>=4 then return .1 end return value end
+""", None, 1),
+        ])
         for data, flags, cond, expected in cases:
             with self.subTest(data=data, flags=flags):
                 payload=build(data)
