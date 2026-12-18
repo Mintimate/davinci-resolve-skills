@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 访谈与视频播客"
+  short_description: "从完整问答选择片头与正文，按话题规划反应镜头、图解和章节"
+  default_prompt: "用 $resolve-podcast 只规划下集，列出有原声依据的开场候选和正片取舍。"

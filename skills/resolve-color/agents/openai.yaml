@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 调色与镜头匹配"
+  short_description: "按实拍镜头核对色彩空间和曝光，试调肤色并复查相邻镜头与导出"
+  default_prompt: "用 $resolve-color 对照三个机位的肤色和窗外亮度，先给出试调范围与验收点。"

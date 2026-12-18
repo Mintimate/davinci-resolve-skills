@@ -18,6 +18,12 @@ python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --
 
 生成器输出的是放置请求参数。它不会自动连接达芬奇。流程图和说明页在阅读阶段会遮住全屏，转场边缘会透出下方画面。姓名条只占局部。需要进入 Fusion 二次编辑时，使用模板技能。
 
+## 访谈与时间线回归
+
+按[访谈演练](examples/interview.md)检查工具选择。可用[八个独立场景](tests/behavior.md)在无历史上下文的会话里分别测试不同模型，记录实际动作和输出，不要只看回复措辞。只给模型单题和入口。评分时，核对是否选对目标与工具、是否停在用户要求的阶段、是否区分证据和推测。只读任务写入、盲目重复导入或虚报完成均视为失败。
+
+单元测试还覆盖带 `__flags` 的 Lua 列表、分数帧率、删段重排、片头插入和章节封装。
+
 ## 发布前验证安装
 
 在仓库根目录执行以下可选检查。它用固定版本的 Skills CLI 在临时目录里测试技能发现、Codex 单项与整套安装、多客户端按需安装及用户目录隔离，并比对安装后的文件。首次运行需要 npm 获取 CLI。测试源是本地检出，不要求仓库已经公开，也不写入现用客户端的技能目录。
@@ -26,7 +32,7 @@ python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --
 npm exec --yes --package=skills@1.10.1 -- python3 tools/check_install.py
 ```
 
-如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用[使用说明](README.md)中的 GitHub 地址执行 `--list`，应当列出九项。
+如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用[使用说明](README.md)中的 GitHub 地址执行 `--list`，应当列出十三项。
 
 ## 验收与隐私
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 从素材到初剪"
+  short_description: "从原片确认帧率与重录段，按对白生成初剪计划，预览后导入新时间线"
+  default_prompt: "用 $resolve-rough-cut 从指定原片中标出重录和停顿，先交付选段表及依据。"

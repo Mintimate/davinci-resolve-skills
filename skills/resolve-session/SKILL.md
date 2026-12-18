@@ -1,6 +1,6 @@
 ---
 name: resolve-session
-description: 通过 resolve-pilot MCP 连接 DaVinci Resolve、识别免费版或 Studio 通道、确认工程和时间线、开工前备份并创建工作副本，处理中文控制台、弹窗和超时。多步骤剪辑先用本技能。只读审片不创建副本。
+description: 通过 resolve-pilot MCP 连接 DaVinci Resolve、识别免费版或 Studio 通道、确认工程和时间线、开工前备份并创建工作副本，处理中文控制台、弹窗和超时。已有工程多步骤修改先用本技能。只读审片不创建副本。
 metadata:
   author: Mintimate
 ---
@@ -16,6 +16,10 @@ metadata:
 3. 调用 `manage_timelines({"action":"list"})` 核实实际画幅、帧率、起始帧和长度。项目的默认分辨率可能与当前时间线不同。只为定位某轨才请求该轨的 `include_clips`。
 4. 记下要保留的内容，如原人声、调色、章节条、打码、手调转场和片尾。下一个技能只传必要的状态，见 [交接卡](references/state.md)。
 
+## 没有时间线时
+
+先区分断连与已连接的空工程。只有原片或目标工程为空时转 `resolve-rough-cut`。可先在本地做剪辑计划和 FCPXML。用 `manage_projects` 核实目标，获准后在指定工程导入新时间线，再查真实画幅、源和帧率。无需导出不存在的原时间线。不要向无关的当前工程写入。
+
 ## 要改工程时
 
 在工程、原时间线和工作名都确定后，先检查是否有同名副本。执行前核对用户授权和服务器对破坏性操作的要求。
@@ -30,6 +34,9 @@ metadata:
 
 | 任务 | 技能 |
 |---|---|
+| 访谈策划、原片初剪 | `resolve-podcast` 或 `resolve-rough-cut` |
+| 字幕对齐、章节、前插片头 | `resolve-captions` |
+| 镜头匹配、白平衡 | `resolve-color` |
 | 剪点、插入补片、换镜头、层级、回退 | `resolve-edit` |
 | 本机模板检索、同名消歧、类型与可用性 | `resolve-template-library` |
 | 内置或第三方模板的节点、宏和静态参数 | `resolve-fusion-templates` |

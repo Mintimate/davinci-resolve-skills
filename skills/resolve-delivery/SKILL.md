@@ -1,11 +1,13 @@
 ---
 name: resolve-delivery
-description: 用 DaVinci Resolve MCP 试渲或整片渲染，选择交付设置、核实队列任务、保留音轨与章节、检查 4K60 成片和外挂字幕。也用于排查只导出入出点区间、提交失败、码率或关键帧不符。
+description: 用 DaVinci Resolve MCP 试渲或整片渲染，选择交付设置、核实队列任务、保留音轨与章节、检查 4K60 成片和外挂字幕。适用于 FFmpeg 压缩已有成片、导出 1080p 轻量版和排查只导出入出点区间、提交失败、码率或关键帧不符。
 metadata:
   author: Mintimate
 ---
 
 # 达芬奇交付
+
+如果只需将已有视频压缩成轻量版，直接走 [FFmpeg 转码与验收](references/compact.md)，无需打开工程或排队。新增片头或重排后的时间映射由 `resolve-captions` 处理。
 
 区分试片、局部重渲和整片重渲。用户说“整体重新渲染”时，整条时间线通过达芬奇渲染。之后可以无损封装章节。用户只要求检查时，停在校验。
 
@@ -23,4 +25,4 @@ metadata:
 python3 scripts/verify.py output.mp4 --size 3840x2160 --fps 60 --frames 600 --audio --decode
 ```
 
-查看 `checks`。任一检查失败时命令返回非零。没有给检查条件时只列信息，`ok` 为 null。脚本不上传、不改写文件。
+查看 `checks`。任一检查失败时命令返回非零。只有 `ok=true` 且所需检查项齐全才算通过。无条件运行时是 `info_only`，退出码为 0 但 `ok=null`，不可报告通过。分数帧率传实际值如 `30000/1001`。脚本不上传、不改写文件。

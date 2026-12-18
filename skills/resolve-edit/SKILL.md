@@ -7,6 +7,8 @@ metadata:
 
 # 对齐时间线和素材
 
+本技能处理已有时间线的固定时长操作。只有原片时用 `resolve-rough-cut`，在节目开头新增时长用 `resolve-captions`。不要用 `append --free` 冒充整体后移。
+
 以 resolve-pilot 为例。首次调用 `resolve_pilot_status({})`。先确认读写通道、当前工程和原片的工作副本。没有副本先用 `resolve-session` 的步骤。只检查时不要复制或写入。
 
 1. 读 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":3})`，逐轨检查目标附近。核实片段名、来源、起帧、帧数、轨道开关及上方遮挡。先用 `timeline_frames` 看画面。空隙以实际位置判断。
