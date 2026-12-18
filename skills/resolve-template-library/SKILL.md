@@ -1,0 +1,44 @@
+---
+name: resolve-template-library
+description: 查找任意来源的达芬奇内置或第三方模板。扫描本机 .drfx、.zip、.setting 和宏，按名字、分类或包名检索，区分标题、发生器、转场、效果和 Fusion 素材，检查剪点余量，在空时间线试插。要改已有控件时转到 resolve-fusion-templates。
+metadata:
+  author: Mintimate
+---
+
+# 通用模板库
+
+先判断用户要找模板、试用模板，还是修改时间线上已有实例。已有实例可直接检查控件。只问库里有什么时只做第 1 步。
+
+## 1　找候选
+
+在本技能目录用 Python 3 运行。脚本只读本机，不启动 Resolve。
+
+```sh
+python3 scripts/catalog.py --summary
+python3 scripts/catalog.py --kind transition --query "圆形"
+python3 scripts/catalog.py --root "Templates" --kind title --exact "示例标题"
+```
+
+不指定路径时检查常用目录。指定 `--root` 后只查指定项，可重复。对照本机的[搜索规则与边界](references/catalog.md)。
+
+- `empty` 时先核对模板路径、本地化名称和筛选条件，再查效果库。不能推断用户没装。
+- `choose` 时用分类、包名和效果库预览消歧。若仍不清楚，只请用户在最相关的几项中选。
+- `single` 时用 `python3 scripts/catalog.py --id LOCAL_ID` 复查一项，沿用相同根目录参数。这个 ID 只供本地检索，不是 Resolve 里的媒体、工具或控件 ID。
+
+## 2　核对可用性
+
+调用 `resolve_pilot_status({})`，确认有可用通道，再用 `get_resolve_state({})` 核对项目与时间线。模板文件存在、效果库能预览、工程里能正常出画是三个独立结论。核对字体、插件、媒体和版本依赖。未获授权不安装模板包或改工程。
+
+## 3　按类型只走一个分支
+
+| 检索结果 | 下一步 |
+|---|---|
+| title / generator | 核实效果库显示名。按[试插和剪点检查](references/operation.md)只在空白试验时间线上试插 |
+| transition | 确认切点、两侧素材余量、现有转场和对齐方式。在剪辑页对准剪点应用 |
+| effect | 确认目标片段和效果实例，在检查器核对参数 |
+| fusion / macro / composition | 在 Fusion 页从模板或宏入口加载到独立合成，核对输入输出连线 |
+| 其他或 unknown | 读[类型分流](references/catalog.md)，不猜插入方法 |
+
+## 4　验收
+
+改现有控件用 `resolve-fusion-templates`，需要写键时用 `resolve-fusion-recipes`。修改仅限已确认的工作副本。用 `timeline_frames` 验证前一帧、入场、中间、退场及后一帧。报告实际插入的对象、是否仍可编辑、改了哪些值、未核实的依赖。未执行时只报告候选或准备好的请求。

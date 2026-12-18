@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 通用模板库"
+  short_description: "查找内置或第三方模板，识别类别与公开控件，核对剪点和试插条件"
+  default_prompt: "用 $resolve-template-library 在本机只读检索已安装的转场，遇到重名先列出分类和候选。"
