@@ -17,6 +17,6 @@ metadata:
 
 ## 访谈花字与转场
 
-在最终剪辑版回听每一处关键词。先列短语区间、文案、用途、遮挡区，再用 `resolve-template-library` 的 `scripts/cue.py` 查时间。提问、数字和反应按用途选模板，保留统一主风格。用 `resolve-fusion-templates` 的 `references/first-title.md` 先做一条、看最长一句，再铺其余位置。若章节卡在上层，明确要转进卡片还是转回人物，再选实际剪点。
+在最终剪辑版回听每一处关键词。先列短语区间、文案、用途、遮挡区，再用 `resolve-template-library` 的 `scripts/cue.py` 查时间。提问、数字和反应按用途选模板，保留统一主风格。用 `resolve-fusion-templates` 的 `references/native.md` 先做一条、看最长一句，再铺其余位置。若章节卡在上层，明确要转进卡片还是转回人物，再选实际剪点。
 
 下一步只传素材别名、已确认的范围和时基、需要保留的音轨和图层、待核项。技术操作可按任务选择 `resolve-audio`、`resolve-color`、`resolve-motion` 或 `resolve-captions`。单独安装时，缺少的能力须明确说明。

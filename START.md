@@ -8,7 +8,7 @@
 | 从原片或文件夹开始、转录、重录筛选、无时间线初剪 | [初剪](skills/resolve-rough-cut/SKILL.md) |
 | 连接、排错、备份或创建副本 | [连接](skills/resolve-session/SKILL.md) |
 | 复用 .drfx / .setting、查转场落点与花字对词 | [模板库](skills/resolve-template-library/SKILL.md) |
-| 改 Fusion 花字、保留模板动画、试插 Text+ | [模板控件](skills/resolve-fusion-templates/SKILL.md) |
+| 原生标题花字、生成器特效分轨、中文字体与 Text+ | [模板控件](skills/resolve-fusion-templates/SKILL.md) |
 | 制作 Fusion 弹跳、逐字或滑入动画 | [原生动画](skills/resolve-fusion-recipes/SKILL.md) |
 | 新做姓名条、说明卡或流程图 | [制作动效](skills/resolve-motion/SKILL.md) |
 | 剪辑、原位替换、处理转场提前露出 | [时间线](skills/resolve-edit/SKILL.md) |

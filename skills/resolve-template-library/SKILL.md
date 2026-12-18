@@ -11,7 +11,7 @@ metadata:
 
 ## 先选任务
 
-- **有 .drfx 或 .setting，要复用花字**　用[文件复用](references/reuse.md)里的 `catalog.py --inspect` 比较候选。`probe_caption` 才进入试插，其他状态按表检查。已有实例直接交给 `resolve-fusion-templates`。需要单独文件时用 `variant.py` 另存。
+- **有 .drfx 或 .setting，要复用花字**　用[文件复用](references/reuse.md)里的 `catalog.py --inspect` 比较候选。`probe_caption` 提示单一文案。主副标题常返回 `inspect_controls`，按多个入口核实后可以试插。先确认 `kind`，生成器也可能带文字。已有实例直接交给 `resolve-fusion-templates`。需要单独文件时用 `variant.py` 另存。
 - **转场偏早、做两秒转场、花字对不上原声**　先用[画面与原声对齐](references/cue.md)里的 `cue.py` 检查帧区间，再查剪点与余量。同一 MediaIn 接两次不能形成双镜头切换。
 
 ## 1　找候选
@@ -42,7 +42,7 @@ python3 scripts/catalog.py --root "Templates" --kind title --exact "示例标题
 
 | 检索结果 | 下一步 |
 |---|---|
-| title / generator | 核实效果库显示名。按[试插和剪点检查](references/operation.md)只在空白试验时间线上试插 |
+| title / generator | 核实效果库显示名。按[试插和剪点检查](references/operation.md)只在空白试验时间线上试插。要在正片上直接改字，走 `resolve-fusion-templates` 的 `references/native.md` |
 | transition | 确认切点、两侧素材余量、现有转场和对齐方式。在剪辑页对准剪点应用 |
 | effect | 确认目标片段和效果实例，在检查器核对参数 |
 | fusion / macro / composition | 在 Fusion 页从模板或宏入口加载到独立合成，核对输入输出连线 |

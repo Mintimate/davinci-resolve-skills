@@ -28,7 +28,7 @@ python3 scripts/prepare.py title --project Demo --timeline Title_scratch
 python3 scripts/prepare.py title --project Demo --timeline Title_scratch --project-id PROJECT_ID --timeline-id TIMELINE_ID --fps 30 --name "示例标题" --insert-into-empty
 ```
 
-5. `NOT_EMPTY` 不会写入。出现 `CHECK_INSERT` 或命令超时都先读回轨道，不能重复试插。核对首帧、长度、合成数量和可见效果。需要在正片里保留可编辑性时，用 `resolve-fusion-templates` 的复合片段路线，或从界面将模板拖到工作副本的空闲上层。原生插入可能推移时间线，不在正片上试。
+5. `NOT_EMPTY` 不会写入。出现 `CHECK_INSERT` 或命令超时都先读回轨道，不能重复试插。核对首帧、长度、合成数量和可见效果。要在正片检查器直接修改，先用界面拖到空闲上层，或走 `resolve-fusion-templates` 的 `references/native.md` 做原生放置。原生插入可能推移时间线，不在正片上试。
 
 ## 转场
 
