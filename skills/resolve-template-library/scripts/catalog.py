@@ -14,6 +14,8 @@ import unicodedata
 from zipfile import BadZipFile, ZipFile
 import zlib
 
+from setting import mask, published
+
 KINDS = {
     "titles": "title", "generators": "generator", "effects": "effect",
     "transitions": "transition", "macros": "macro",
@@ -189,38 +191,39 @@ def candidates(folders, warnings):
                     warnings["unreadable_package"] += 1
 
 
-def hints(entry):
+def read_setting(entry):
     try:
         raw = entry.data()
         if not raw or len(raw) > MAX_SETTING or b"\0" in raw:
-            return {"status": "unavailable"}
-        source = raw.decode("utf-8-sig")
+            return None
+        return raw.decode("utf-8")
     except (BadZipFile, OSError, ValueError, UnicodeError, RuntimeError, IndexError, EOFError, zlib.error):
+        return None
+
+
+def hints(entry):
+    raw = read_setting(entry)
+    if not raw:
         return {"status": "unavailable"}
-    # A best-effort description of simple published fields, not a Lua parser.
-    comments = re.compile(r"--\[\[.*?\]\]|--[^\n]*", re.S)
-    source = comments.sub("", source)
-    pins = []
-    for m in re.finditer(r'(?<![\w.])(\w{1,96})\s*=\s*InstanceInput\s*\{([^{}]{0,2048})\}', source):
-        field = {"candidate_id": m[1]}
-        for key in ("SourceOp", "Source"):
-            match = re.search(r'\b'+key+r'\s*=\s*"([\w .-]{1,96})"', m[2])
-            if match:
-                field[key] = match[1]
-        pins.append(field)
-        if len(pins) == 32:
-            break
+    try:
+        source = mask(raw)
+    except ValueError:
+        return {"status": "unavailable"}
+    info = published(raw, source)
     # Plain node graphs often have no published pins. Report only known field
     # names and type names, never text contents, expressions, or file paths.
     nodes = ("TextPlus", "Transform", "Merge", "Background", "MediaIn", "MediaOut",
-             "Dissolve", "RectangleMask", "EllipseMask", "BezierSpline", "AnimCurves")
+             "Dissolve", "RectangleMask", "EllipseMask", "BezierSpline", "AnimCurves",
+             "StyledTextFollower", "KeyframeStretcher", "LUTLookup")
     fields = ("StyledText", "Size", "Font", "Style", "Start", "End", "Center",
               "Angle", "Blend", "Mix", "Pivot", "Opacity1", "Width", "Height")
     node_types = [n for n in nodes if re.search(r"=\s*" + n + r"\s*\{", source)]
     inputs = [n for n in fields if re.search(r"\b" + n + r"\s*=\s*Input\s*\{", source)]
-    return {"status":"hints_only", "pins":pins, "node_types":node_types, "input_names":inputs,
+    return {**info, "status":"hints_only", "sha256":sha256(raw.encode("utf-8")).hexdigest(),
+            "node_types":node_types, "input_names":inputs,
             "macro_or_group":bool(re.search(r"\b(?:MacroOperator|GroupOperator)\s*\{", source)),
-            "limit_reached":len(pins)==32}
+            "animation_hints":[n for n in node_types if n in
+                ("BezierSpline", "AnimCurves", "StyledTextFollower", "KeyframeStretcher", "LUTLookup")]}
 
 
 def main():
@@ -233,9 +236,12 @@ def main():
     p.add_argument("--limit", default=12, type=int)
     p.add_argument("--offset", default=0, type=int)
     p.add_argument("--summary", action="store_true")
+    p.add_argument("--inspect", action="store_true", help="Compare hints for up to 12 results")
     a = p.parse_args()
     if not 1 <= a.limit <= 100 or a.offset < 0:
         p.error("use a limit of 1..100 and nonnegative offset")
+    if a.inspect and (a.id or a.summary or a.limit > 12):
+        p.error("use --inspect with a page of up to 12 candidates")
     if a.id and (a.summary or a.offset or a.kind or a.query or a.exact):
         p.error("use --id alone with the same root list")
     locations = a.root if a.root else [r for r in roots() if r.exists()]
@@ -261,6 +267,12 @@ def main():
     if not a.summary:
         result["items"] = [dict(r, name_matches=counts[norm(r["name"])])
                            for r, _ in rows[a.offset:a.offset+a.limit]]
+    if a.inspect:
+        for item, (_, entry) in zip(result["items"], rows[a.offset:]):
+            info = hints(entry)
+            item["controls"] = {k: info[k] for k in ("status", "route", "caption_count",
+                                "captions", "main_inputs", "animation_hints", "script_markers", "sha256")
+                                if k in info}
     if a.id and len(rows)==1:
         result["controls"] = hints(rows[0][1])
     print(json.dumps(result, ensure_ascii=False, indent=2))
