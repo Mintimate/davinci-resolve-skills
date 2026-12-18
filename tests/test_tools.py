@@ -16,6 +16,14 @@ class RepositoryTools(unittest.TestCase):
         self.assertTrue(list(errors("recording.mov", b"test")))
         self.assertFalse(list(errors("file.md", "示例 Demo".encode())))
 
+    def test_only_reviewed_logo_is_allowed(self):
+        root = Path(__file__).resolve().parents[1]
+        data = (root / "assets/logo.png").read_bytes()
+        self.assertIn('src="assets/logo.png"', (root/"README.md").read_text(encoding="utf-8"))
+        self.assertFalse(list(errors("assets/logo.png", data)))
+        self.assertTrue(list(errors("assets/logo.png", data + b"extra")))
+        self.assertTrue(list(errors("assets/other.png", data)))
+
     def test_direct_read_and_project_only_install(self):
         root = Path(__file__).resolve().parents[1]
         start = (root / "START.md").read_text(encoding="utf-8")

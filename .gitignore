@@ -16,6 +16,7 @@ __pycache__/
 *.flac
 *.mp3
 *.png
+!/assets/logo.png
 *.jpeg
 *.jpg
 *.tif*

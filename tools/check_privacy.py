@@ -3,6 +3,7 @@
 Heuristic only. Never print a matched secret or its value.
 """
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -22,7 +23,13 @@ RULES = {
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
+# Reviewed logo only. Do not exempt the assets directory or arbitrary images.
+LOGO_SHA256 = "e04f9330b7d8d2d59ea95065da31a65e21f2e038bb3a07dece04bb6fcc6793d4"
+
+
 def errors(name, data):
+    if name == "assets/logo.png" and hashlib.sha256(data).hexdigest() == LOGO_SHA256:
+        return
     if not (Path(name).suffix.lower() in TEXT or name in {"LICENSE", ".gitignore"}):
         yield "unapproved file type"
     if b"\0" in data or len(data) > 256 * 1024:
