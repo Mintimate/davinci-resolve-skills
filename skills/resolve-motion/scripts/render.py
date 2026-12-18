@@ -35,18 +35,45 @@ def rate(value):
         raise argparse.ArgumentTypeError("invalid frame rate") from exc
 
 
+def chapter_options(p, a):
+    if not a.mapping or a.title or a.subtitle or a.cue or a.start not in (None, 0):
+        p.error("chapters needs --mapping, no title/subtitle/cue and placement at zero")
+    data = json.loads(a.mapping.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or not isinstance(data.get("fps"), str):
+        p.error("expected mapping.json with exact fps")
+    actual = rate(data["fps"])
+    frames = data.get("output_frames")
+    if type(frames) is not int or a.frames not in (None, frames) or a.fps not in (None, actual):
+        p.error("frames or fps disagree with mapping")
+    a.fps, a.frames = actual, frames
+    entries = data.get("chapters")
+    if not isinstance(entries, list) or not entries or not all(isinstance(e, dict) for e in entries):
+        p.error("expected a nonempty chapter list")
+    starts = [e.get("frame") for e in entries]
+    if (any(type(s) is not int for s in starts) or starts[0] != 0 or starts[-1] >= frames
+            or any(s >= e for s, e in zip(starts, starts[1:]))):
+        p.error("expected ordered chapter frames starting at zero")
+    labels = a.item or [e.get("title") for e in entries]
+    if len(labels) != len(entries) or labels[0] == "-" or not all(isinstance(s, str) for s in labels):
+        p.error("use one label per chapter, first must be visible")
+    a.cue = [s for s, label in zip(starts, labels) if label != "-"]
+    a.item = [label for label in labels if label != "-"]
+    a.title = ""
+
+
 def options():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path, help="new .mov file in an existing directory")
-    p.add_argument("--style", choices=["lower", "card", "flow"], default="card")
+    p.add_argument("--style", choices=["lower", "card", "flow", "chapters"], default="card")
+    p.add_argument("--mapping", type=Path, help="frame mapping from resolve-captions, chapters only")
     p.add_argument("--title")
     p.add_argument("--subtitle", help="lower third only")
     p.add_argument("--item", action="append", help="repeat for each row or node")
     p.add_argument("--cue", action="append", type=int, help="local reveal frame per item")
     p.add_argument("--font", help="font file with all required glyphs")
     p.add_argument("--size", default="1280x720")
-    p.add_argument("--fps", type=rate, default=Fraction(30))
-    p.add_argument("--frames", type=int, default=150)
+    p.add_argument("--fps", type=rate)
+    p.add_argument("--frames", type=int)
     p.add_argument("--codec", choices=["qtrle", "prores"], default="qtrle")
     p.add_argument("--start", type=int, help="placement offset in timeline frames")
     p.add_argument("--track", type=int, help="target video track, V1 = 1")
@@ -63,6 +90,14 @@ def options():
         p.error("use --size WIDTHxHEIGHT")
     if min(a.width, a.height) < 180 or a.width % 2 or a.height % 2:
         p.error("use even dimensions with both sides at least 180 pixels")
+    if a.style == "chapters":
+        chapter_options(p, a)
+    elif a.mapping:
+        p.error("--mapping is for chapters only")
+    if a.frames is None:
+        a.frames = 150
+    if a.fps is None:
+        a.fps = Fraction(30)
     if a.frames < 20 or a.fps <= 0:
         p.error("need at least 20 frames and a positive frame rate")
     if (a.start is None) != (a.track is None):
@@ -71,6 +106,11 @@ def options():
         p.error("--timeline needs a nonempty name plus --start and --track")
     if a.start is not None and (a.start < 0 or a.track < 1):
         p.error("need a nonnegative start and a positive video track")
+    a.ramp = min(max(3, round(.4 * float(a.fps))), a.frames // 5)
+    if a.style == "chapters":
+        if any(not s.strip() or not s.isprintable() for s in a.item):
+            p.error("expected short single-line labels")
+        return a
     a.title = a.title or {"card": "Migration", "flow": "Data flow", "lower": "Speaker"}[a.style]
     if a.style == "lower":
         if a.item or a.cue:
@@ -87,7 +127,6 @@ def options():
     texts = [a.title, *a.item] + ([a.subtitle] if a.subtitle else [])
     if any(not s.strip() or not s.isprintable() for s in texts):
         p.error("use non-empty, single-line text")
-    a.ramp = min(max(3, round(.4 * float(a.fps))), a.frames // 5)
     if a.cue is None:
         a.cue = [round(a.frames * (.13 + .16 * i)) for i in range(len(a.item))]
     if len(a.cue) != len(a.item) or any(x >= y for x, y in zip(a.cue, a.cue[1:])):
@@ -99,6 +138,8 @@ def options():
 
 def choose_font(a):
     chars = set(a.title + (a.subtitle or "") + "".join(a.item))
+    if a.style == "chapters":
+        chars.update("0123456789:")
     names = [a.font] if a.font else [
         "DejaVuSans.ttf", "Arial.ttf", "LiberationSans-Regular.ttf", "Verdana.ttf"]
     for name in names:
@@ -126,7 +167,7 @@ def painter(a):
     def xy(x, y):
         return round(left + x * scale), round(top + y * scale)
 
-    @lru_cache(maxsize=32)
+    @lru_cache(maxsize=128)
     def fit(value, points, limit):
         for pixels in range(size(points), size(points * .7) - 1, -1):
             face = ImageFont.truetype(family, pixels)
@@ -155,7 +196,24 @@ def painter(a):
         def intro(start):
             return ease((frame - start) / a.ramp)
 
-        if a.style == "lower":
+        if a.style == "chapters":
+            # Render the strip in a full-frame alpha canvas, avoiding the
+            # importer-dependent transform of a narrow standalone movie.
+            bottom = a.height - size(60)
+            for start, end, value in zip(a.cue, a.cue[1:]+[a.frames], a.item):
+                l, r = (round(a.width * f / a.frames) for f in (start, end))
+                if r-l < size(36):
+                    raise ValueError("chapter too narrow; group it with the preceding label using --item -")
+                bg = (92, 66, 200) if start <= frame < end else INK
+                pen.rectangle((l, bottom, r-1, a.height-1), fill=bg)
+                if l:
+                    pen.line((l, bottom, l, a.height-1), LINE, width=size(1))
+                seconds = int(start / a.fps)
+                for txt, pos, height in [(value, 24, 20), (f"{seconds//60:02d}:{seconds%60:02d}", 46, 14)]:
+                    face, (x0,y0,x1,y1) = fit(txt, height, (r-l)/scale-8)
+                    pen.text(((l+r-x0-x1)//2, bottom+size(pos)-(y0+y1)//2), txt, font=face, fill=WHITE)
+            pen.rectangle((0, bottom, round(a.width*(frame+1)/a.frames), bottom+size(3)), fill=MINT)
+        elif a.style == "lower":
             x = 72 - 48 * (1 - opacity)
             box(x, 463, 570, 126, 17, PANEL, LINE)
             box(x, 477, 6, 98, 3, MINT)
@@ -261,7 +319,10 @@ def main():
         summary["check_bounds"] = (
             "Adjacent frames are review points only. Drop positions at or beyond "
             "the timeline length before calling timeline_frames.")
-        marks.update(c + a.ramp for c in a.cue)
+        if a.style == "chapters":
+            marks.update(f for c in a.cue for f in (c-1, c, c+1) if 0 <= f < n)
+        else:
+            marks.update(c + a.ramp for c in a.cue)
         summary["timeline_frames"] = {"positions": [{"frame": a.start + i} for i in sorted(marks)],
                                       "width": 384, "layout": "grid"}
     print(json.dumps(summary, ensure_ascii=False))
@@ -270,5 +331,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, argparse.ArgumentTypeError, subprocess.CalledProcessError) as exc:
         sys.exit(f"render failed: {exc}")

@@ -99,6 +99,34 @@ class MotionTests(unittest.TestCase):
         self.assertGreater(min(mask[36]), 245)
         self.assertLess(max(mask[-1]), 4)
 
+    def test_chapters_follow_mapping_and_stay_below_picture(self):
+        mapping = self.out.parent/"mapping.json"
+        mapping.write_text(json.dumps(dict(fps="30000/1001",output_frames=60,chapters=[
+            dict(frame=0,title="Intro"),dict(frame=5,title="Topic"),dict(frame=30,title="End")
+        ])),encoding="utf-8")
+        args=["--style","chapters","--mapping",str(mapping),
+              "--item","Intro","--item","-","--item","End"]
+        for invalid in (["--frames","61"],["--fps","30"],["--start","1","--track","6"],
+                        ["--cue","2"],["--item","Extra"]):
+            self.call(*args,*invalid,success=False)
+            self.assertFalse(self.out.exists())
+        report=self.call(*args,"--start","0","--track","6","--timeline","Cut_work")
+        self.assertEqual(report["frames"],60)
+        self.assertEqual(report["append_clips"]["clips"][0]["track"],6)
+        samples={s["frame"] for s in report["timeline_frames"]["positions"]}
+        self.assertTrue({29,30,31}.issubset(samples))
+        masks=self.masks()
+        self.assertEqual(max(masks[30][:480*245]),0)
+        self.assertGreater(min(masks[30][-480*12:]),225)
+        rgb=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(self.out),
+                                     "-pix_fmt","rgb24","-f","rawvideo","-"])
+        def color(frame,x):
+            pos=((frame*270+260)*480+x)*3
+            return rgb[pos:pos+3]
+        self.assertEqual(color(29,20),color(30,260))
+        self.assertEqual(color(29,260),color(30,20))
+        self.assertNotEqual(color(29,20),color(30,20))
+
     def test_errors_create_no_media(self):
         for args in (["--timeline", "Cut_work"], ["--cue", "29", "--cue", "5"], ["--start", "90"],
                      ["--font", "missing-font.ttf"], ["--title", "X" * 200],
