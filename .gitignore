@@ -35,4 +35,7 @@ __pycache__/
 artifacts/
 out/
 
-local-skills/
+.agents/skills/
+.claude/skills/
+.codebuddy/skills/
+skills-lock.json

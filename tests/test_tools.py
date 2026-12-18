@@ -1,7 +1,6 @@
 from pathlib import Path
-import subprocess
-import sys
-import tempfile
+import re
+import shlex
 import unittest
 
 from tools.check_privacy import errors
@@ -17,22 +16,18 @@ class RepositoryTools(unittest.TestCase):
         self.assertTrue(list(errors("recording.mov", b"test")))
         self.assertFalse(list(errors("file.md", "示例 Demo".encode())))
 
-    def test_idempotent_install(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            tool = root / "tools" / "install.py"
-            tool.parent.mkdir()
-            tool.write_bytes((Path(__file__).parents[1] / "tools" / tool.name).read_bytes())
-            source = root / "skills" / "resolve-demo"
-            source.mkdir(parents=True)
-            (source / "SKILL.md").write_text("sample")
-            cmd = [sys.executable, str(tool), "--dest", str(root / "target")]
-            subprocess.run(cmd + ["--dry-run"], check=True, capture_output=True)
-            self.assertFalse((root / "target").exists())
-            subprocess.run(cmd, check=True, capture_output=True)
-            leaf = root / "target" / source.name / "SKILL.md"
-            self.assertEqual(leaf.read_text(), "sample")
-            leaf.write_text("local edits")
-            subprocess.run(cmd, check=True, capture_output=True)
-            self.assertEqual(leaf.read_text(), "local edits")
-            self.assertNotEqual(subprocess.run(cmd + ["unknown"], capture_output=True).returncode, 0)
+    def test_direct_read_and_project_only_install(self):
+        root = Path(__file__).resolve().parents[1]
+        start = (root / "START.md").read_text(encoding="utf-8")
+        targets = re.findall(r"\((skills/[^/]+/SKILL\.md)\)", start)
+        self.assertCountEqual(targets, [p.relative_to(root).as_posix()
+                                       for p in (root / "skills").glob("*/SKILL.md")])
+        self.assertLess(len(start), 1200)
+        self.assertNotIn("npx ", start)
+        self.assertFalse((root / "tools" / "install.py").exists())
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("tools/install.py", readme)
+        commands = re.findall(r"^npx skills add .+$", readme, re.M)
+        self.assertTrue(commands)
+        for cmd in commands:
+            self.assertFalse({"-g", "--global", "--all"}.intersection(shlex.split(cmd)), cmd)

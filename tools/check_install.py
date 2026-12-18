@@ -25,8 +25,10 @@ def check(target, names):
 
 
 def smoke(cli, root):
-    home, project = root / "home", root / "project"
-    project.mkdir()
+    home = root / "home"
+    single, full, multi = root / "single", root / "full", root / "multi"
+    for project in (single, full, multi):
+        project.mkdir()
     (home / ".codex").mkdir(parents=True)
     # Avoid reading the developer's agent registries, Git configuration, or auth.
     env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "PATHEXT", "LANG") if k in os.environ}
@@ -35,21 +37,25 @@ def smoke(cli, root):
                XDG_CACHE_HOME=str(home/".cache"), APPDATA=str(home/"appdata"),
                LOCALAPPDATA=str(home/"local"), DISABLE_TELEMETRY="1", DO_NOT_TRACK="1",
                GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    def add(*args):
+    def add(project, *args):
         return subprocess.check_output([cli, "add", str(ROOT), *args], cwd=project,
                                        env=env, timeout=90, text=True, encoding="utf-8")
 
-    listing = add("--list")
+    listing = add(single, "--list")
     if not NAMES or not all(n in listing for n in NAMES):
         raise RuntimeError("Incomplete skill discovery")
-    add("-g", "--agent", "codex", "-y")
-    check(home / ".agents/skills", NAMES)
+    add(single, "--skill", "resolve-fusion-templates", "--agent", "codex", "-y")
+    check(single / ".agents/skills", ["resolve-fusion-templates"])
+    add(full, "--agent", "codex", "-y")
+    check(full / ".agents/skills", NAMES)
     group = sorted(["resolve-template-library","resolve-fusion-templates","resolve-fusion-recipes"])
     flags = [word for name in group for word in ("--skill",name)]
-    add("--agent", "codebuddy", "--agent", "claude-code", *flags, "-y", "--copy")
+    add(multi, "--agent", "codebuddy", "--agent", "claude-code", *flags, "-y")
     for directory in (".codebuddy", ".claude"):
-        check(project / directory / "skills", group)
-    print("PASS: discovery, global Codex, project CodeBuddy + Claude Code, file contents")
+        check(multi / directory / "skills", group)
+    if any(home.rglob("SKILL.md")):
+        raise RuntimeError("Unexpected user-level skill installation")
+    print("PASS: discovery, project-only Codex (one and all), CodeBuddy + Claude Code, user home isolation, contents")
 
 
 if __name__ == "__main__":
@@ -58,6 +64,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     binary = shutil.which(args.cli)
     if not binary:
-        parser.error("Skills CLI missing. See the README for npm exec usage.")
+        parser.error("Skills CLI missing. See DEVELOPMENT.md for npm exec usage.")
     with tempfile.TemporaryDirectory() as tmp:
         smoke(str(Path(binary).absolute()), Path(tmp))

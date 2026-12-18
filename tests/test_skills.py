@@ -32,7 +32,7 @@ class SkillPackages(unittest.TestCase):
                 self.assertTrue(25 <= len(ui["short_description"]) <= 64)
 
     def test_local_links_and_json(self):
-        docs = [ROOT/"README.md"]
+        docs = list(ROOT.glob("*.md"))
         for d in ("examples", "skills"):
             docs.extend((ROOT/d).rglob("*.md"))
         for file in docs:
