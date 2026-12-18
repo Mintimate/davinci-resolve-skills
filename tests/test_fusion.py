@@ -88,6 +88,12 @@ class Fusion(unittest.TestCase):
                      dict(probe, original="Cut_work"), dict(READ, caption="a")]:
             self.assertNotEqual(build(data).returncode, 0)
 
+    def test_fonts_need_two_distinct_public_pins(self):
+        q = dict(READ, original="Cut", tool="Group", input="Input1", font="Local", style="Bold")
+        for data in [q, dict(q, style_id="Input1"), dict(q, style_id="Input2", value="x"),
+                     dict(q, style_id="Input2", published_text=True), dict(READ, caption_id="Input2")]:
+            self.assertNotEqual(build(data).returncode, 0)
+
     def test_numeric_validation(self):
         for obj in [dict(NUMBER, value=True), dict(NUMBER, min=.5),
                     dict(NUMBER, expected=float("nan")), dict(NUMBER, value=float("inf")),
@@ -162,6 +168,49 @@ value=0.08
                           'widget="FontFileControl"', 'label="Comments"']:
             cases.append((probe, macro+condition, 'r.status=="CHECK_CAPTION" and not r.request', 0))
             cases.append((ready, macro+condition, None, 0))
+        two = macro + """
+local another={GetAttrs=function() return {INPS_ID="Input12",INPS_Name="样式文本",
+               INPID_InputControl="TextEditControl",INPS_DataType="Text"} end,
+               GetConnectedOutput=pin.GetConnectedOutput, GetExpression=pin.GetExpression}
+group.GetInputList=function()return {published,another}end
+group.GetInput=function(_,id) if id=="Input12" then return "副标题" end return value end
+"""
+        multiline = macro + 'value="A\\nB\\nC"'
+        cases.extend([
+            (probe, two, 'r.status=="CHECK_CAPTION" and #r.candidates==2 and not r.request', 0),
+            (dict(probe,caption_id="Input12"), two, 'r.request.expected=="副标题"', 0),
+            (dict(probe,caption_id="Input9"), two, 'not r.request', 0),
+            (probe, multiline, 'r.status=="CHECK_LINES" and not r.request', 0),
+            (dict(probe,caption="甲\n乙\n丙"), multiline, 'r.status=="CAPTION_READY"', 0),
+            (dict(ready,expected="A\nB\nC"), multiline, None, 0),
+            (dict(ready,expected="A\nB\nC",value="甲\n乙\n丙"), multiline, 'r.status=="READ_BACK"', 1),
+        ])
+        fonts = macro + """
+local function fontPin(id,label)
+    return {GetAttrs=function() return {INPS_ID=id, INPS_Name=label,
+                     INPID_InputControl="FontFileControl", INPS_DataType="Text"} end,
+            GetConnectedOutput=pin.GetConnectedOutput, GetExpression=pin.GetExpression}
+end
+local current={Input8="Original",Input13="Regular"}
+group.GetInputList=function() return {fontPin("Input8","字体"),fontPin("Input13",label or "字型")} end
+group.GetInput=function(_,k)return current[k] end
+group.SetInput=function(_,k,v) writes=writes+1;current[k]=v end
+resolve={Fusion=function() return {FontManager={GetFontList=function()
+            return {Local={Bold="installed"}} end}} end}
+"""
+        fq = dict(READ,original="Cut",tool="Group",input="Input8",style_id="Input13",
+                  font="Local",style="Bold")
+        fw = dict(fq,apply=True,project_id="p-demo",timeline_id="tl-copy",clip_id="title-a",
+                  duration=90,reg="GroupOperator",expected="Original",expected_style="Regular")
+        cases.extend([
+            (fq, fonts, 'r.status=="FONT_READY" and r.request.expected_style=="Regular"', 0),
+            (fw, fonts, 'r.status=="FONT_READ_BACK" and current.Input13=="Bold"', 2),
+            (fw, fonts+'label="路径"', None, 0),
+            (fw, fonts+"connected=true", None, 0),
+            (dict(fw,font="Missing"), fonts, None, 0),
+            (dict(fw,style="Missing"), fonts, None, 0),
+            (dict(fw,expected_style="Other"), fonts, None, 0),
+        ])
         scalar = """
 value=.2
 pin.GetAttrs=function()

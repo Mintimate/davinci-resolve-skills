@@ -4,10 +4,11 @@ import math
 from pathlib import Path
 import sys
 
+FONT = {"font", "style", "style_id"}
 NUMERIC = {"write_type", "confirm_numeric", "min", "max"}
 FIELDS = {"project", "timeline", "track", "start", "comp", "tool", "input", "filter", "skip",
           "apply", "original", "project_id", "timeline_id", "clip_id", "reg", "duration",
-          "expected", "value", "published_text", "caption"} | NUMERIC
+          "expected", "value", "published_text", "caption", "caption_id"} | NUMERIC | FONT | {"expected_style"}
 COUNTS = {"start", "track", "comp", "skip", "duration"}
 BOOL = {"apply", "published_text", "confirm_numeric"}
 
@@ -32,8 +33,20 @@ def build(data):
     if not isinstance(data, dict) or set(data) - FIELDS:
         raise ValueError("unknown field in request")
     required = {"project", "timeline", "track", "start"}
+    font = bool(data.keys() & (FONT | {"expected_style"}))
+    if font:
+        required.update(FONT | {"tool", "input", "original"})
+        if data.get("apply") is True:
+            required.add("expected_style")
+        if (data.keys() & (NUMERIC | {"value", "published_text", "caption", "filter", "comp"})
+                or data.get("timeline") == data.get("original")
+                or data.get("input") == data.get("style_id")):
+            raise ValueError("select a public font and style pair on a distinct work copy")
+    if "caption_id" in data and "caption" not in data:
+        raise ValueError("caption_id only selects a caption during the read-only probe")
     if "caption" in data:
-        if set(data) != required | {"caption", "original"} or data["original"] == data["timeline"]:
+        if (set(data) - {"caption_id"} != required | {"caption", "original"}
+                or data["original"] == data["timeline"]):
             raise ValueError("caption is a read-only probe on a distinct copy, supply original")
         if not isinstance(data["caption"], str) or not data["caption"].strip():
             raise ValueError("supply nonempty caption text")
@@ -47,7 +60,9 @@ def build(data):
             raise ValueError("confirm a Number or Point control explicitly")
     if data.get("apply") is True:
         required.update({"original", "project_id", "timeline_id", "clip_id", "reg",
-                         "duration", "tool", "input", "expected", "value"})
+                         "duration", "tool", "input", "expected"})
+        if not font:
+            required.add("value")
         if data.get("timeline") == data.get("original"):
             raise ValueError("choose a distinct work copy")
     if not required <= data.keys():

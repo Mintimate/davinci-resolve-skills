@@ -53,6 +53,13 @@ def published(source, code):
         types = nodes.get(pin.get("SourceOp"), [])
         if len(types) == 1 and pin.get("Source") == TARGET[types[0]]:
             captions.append(dict(pin, node_type=types[0]))
+    pairs = {}
+    for pin in pins:
+        op, field = pin.get("SourceOp"), pin.get("Source")
+        if nodes.get(op) == ["TextPlus"] and field in ("Font", "Style"):
+            pairs.setdefault(op, {"Font": [], "Style": []})[field].append(pin["candidate_id"])
+    fonts = [{"SourceOp": op, "input": pair["Font"][0], "style_id": pair["Style"][0]}
+             for op, pair in pairs.items() if len(pair["Font"]) == len(pair["Style"]) == 1]
     # Count image ports even when their bodies contain nested tables.
     inputs = re.findall(r'\b(MainInput\d+)\s*=\s*InstanceInput\s*\{', code)
     out = re.findall(r'\b(MainOutput\d+)\s*=\s*InstanceOutput\s*\{', code)
@@ -66,7 +73,7 @@ def published(source, code):
         route = "inspect_controls"
     else:
         route = "no_published_caption_found"
-    return {"pins": pins[:32], "limit_reached": len(pins) > 32,
+    return {"font_pairs": fonts[:8], "pins": pins[:32], "limit_reached": len(pins) > 32,
             "main_inputs": inputs[:8], "main_outputs": out[:8],
             "captions": captions[:8], "caption_count": len(captions), "route": route,
             "script_markers": bool(re.search(

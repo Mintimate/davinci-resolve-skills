@@ -271,7 +271,7 @@ def main():
         for item, (_, entry) in zip(result["items"], rows[a.offset:]):
             info = hints(entry)
             item["controls"] = {k: info[k] for k in ("status", "route", "caption_count",
-                                "captions", "main_inputs", "animation_hints", "script_markers", "sha256")
+                                "captions", "font_pairs", "main_inputs", "animation_hints", "script_markers", "sha256")
                                 if k in info}
     if a.id and len(rows)==1:
         result["controls"] = hints(rows[0][1])

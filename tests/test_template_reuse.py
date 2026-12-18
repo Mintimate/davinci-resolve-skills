@@ -64,6 +64,19 @@ class Reuse(unittest.TestCase):
         self.assertEqual(rows["Sticker"]["controls"]["route"], "no_published_caption_found")
         self.assertEqual(rows["Wipe"]["controls"]["route"], "check_transition")
 
+    def test_pair_text_and_style_by_source_not_input_order(self):
+        src = self.root/"Pair.setting"
+        src.write_text(PLAIN.replace("T=TextPlus", """
+            Input9=InstanceInput{SourceOp="T",Source="Font"},
+            Input10=InstanceInput{SourceOp="B",Source="Style"},
+            Input72=InstanceInput{SourceOp="T",Source="Style"},
+            Sub=InstanceInput{SourceOp="B",Source="StyledText"},
+            B=TextPlus{},T=TextPlus"""))
+        data = self.catalog(src)["Pair"]["controls"]
+        self.assertEqual(data["route"], "inspect_controls")
+        self.assertEqual(data["caption_count"], 2)
+        self.assertEqual(data["font_pairs"], [{"SourceOp":"T", "input":"Input9", "style_id":"Input72"}])
+
     def test_one_literal_in_archive_preserves_scripts_and_other_text(self):
         initial = self.pack.read_bytes()
         item = self.catalog(self.pack)["Label"]

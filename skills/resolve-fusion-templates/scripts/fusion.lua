@@ -37,7 +37,7 @@ local comp = assert(found:GetFusionCompByIndex(q.comp or 1), "BAD_COMP")
 local attrs = comp:GetAttrs()
 result.render_start = attrs.COMPN_RenderStart
 result.render_end = attrs.COMPN_RenderEnd
-local rows, node, target, kind, attr = {}
+local rows, node, target, kind, attr, stylePin = {}
 local tools = comp:GetToolList(false)
 for _, tool in entries(tools) do
     local a = tool:GetAttrs()
@@ -73,6 +73,11 @@ local function captionPin(reg,a)
     return names[label] and (a.INPS_ID:match("^Input%d+$") or
            a.INPS_ID=="StyledText" or a.INPS_ID=="Text")
 end
+local function sameRows(old,new)
+    local _,a=old:gsub("\r\n","\n"):gsub("[\r\n]","")
+    local _,b=new:gsub("\r\n","\n"):gsub("[\r\n]","")
+    return a==0 or a==b
+end
 if q.caption then
     assert(not q.apply and q.original and q.original~=q.timeline,"PROBE_ONLY")
     local grouped=false
@@ -84,10 +89,16 @@ if q.caption then
         if group(reg) or (not grouped and reg=="TextPlus") then
             for _,pin in entries(tool:GetInputList()) do
                 local b=pin:GetAttrs()
-                if b.INPS_ID and captionPin(reg,b) then
+                if b.INPS_ID and captionPin(reg,b) and
+                   (not q.caption_id or b.INPS_ID==q.caption_id) then
                     selected=tool
-                    choices[#choices+1]={tool=a.TOOLS_Name,reg=reg,input=b.INPS_ID,
-                                         label=b.INPS_Name,driver=state(pin)}
+                    local row={tool=a.TOOLS_Name,reg=reg,input=b.INPS_ID,
+                               label=b.INPS_Name,driver=state(pin)}
+                    if row.driver=="static" then
+                        local v=tool:GetInput(row.input)
+                        if type(v)=="string" and #v<=256 then row.value=v end
+                    end
+                    choices[#choices+1]=row
                 end
             end
         end
@@ -103,7 +114,10 @@ if q.tool then
     for _, pin in entries(node:GetInputList()) do
         local a = pin:GetAttrs()
         local id = a.INPS_ID
-        if id and q.input == id then
+        if id and q.font and id==q.style_id then
+            assert(not stylePin,"AMBIGUOUS_STYLE")
+            stylePin=pin
+        elseif id and q.input == id then
             assert(not target, "AMBIGUOUS_INPUT")
             target, kind, attr = pin, a.INPS_DataType, a
         elseif id and not q.input and
@@ -181,6 +195,10 @@ if q.caption then
     result.status="CHECK_CAPTION"
     if result.driver=="static" and type(result.value)=="string" and
        result.value~=q.caption and count==1 and captionPin(result.reg,attr) then
+        if group(result.reg) and not sameRows(result.value,q.caption) then
+            result.status="CHECK_LINES"
+            return result
+        end
         result.status="CAPTION_READY"
         result.request={project=q.project,timeline=q.timeline,track=q.track,start=q.start,
             project_id=result.project_id,timeline_id=result.timeline_id,clip_id=result.clip_id,
@@ -188,6 +206,34 @@ if q.caption then
             input=q.input,expected=result.value,value=q.caption,published_text=true,apply=true}
     end
     return result
+end
+-- FontFileControl is excluded from generic writes. Only accept installed family/style pairs.
+local function checkFont()
+    local family,style=target:GetAttrs(),stylePin:GetAttrs()
+    local function published(a,labels)
+        return a.INPS_DataType=="Text" and a.INPID_InputControl=="FontFileControl"
+               and a.INPS_ID:match("^Input%d+$") and labels[string.lower(a.INPS_Name or "")]
+    end
+    assert(group(result.reg) and published(family,{font=true,["字体"]=true})
+           and published(style,{style=true,["font style"]=true,["样式"]=true,["字型"]=true})
+           and state(target)=="static" and state(stylePin)=="static","CHECK_FONT_PAIR")
+    local fonts=resolve:Fusion().FontManager:GetFontList()
+    assert(type(fonts[q.font])=="table" and q.style~="__flags" and
+           fonts[q.font][q.style]~=nil,"CHECK_INSTALLED_FONT_AND_STYLE")
+end
+if q.font then
+    assert(stylePin and count==1,"CHECK_STYLE_ID")
+    checkFont()
+    local family,style=node:GetInput(q.input),node:GetInput(q.style_id)
+    assert(type(family)=="string" and type(style)=="string","UNKNOWN_FONT")
+    if not q.apply then
+        if family==q.font and style==q.style then result.status="FONT_UNCHANGED";return result end
+        q.expected,q.expected_style=family,style
+        q.project_id,q.timeline_id,q.clip_id=result.project_id,result.timeline_id,result.clip_id
+        q.duration,q.reg,q.apply=result.duration,result.reg,true
+        result.status,result.request="FONT_READY",q
+        return result
+    end
 end
 if q.apply ~= true then return result end
 -- One static control. Connections, expressions and ambiguous inputs stay untouched.
@@ -206,10 +252,29 @@ assert(result.project_id and result.timeline_id and result.clip_id and
        result.clip_id == q.clip_id and result.reg and result.reg == q.reg and
        result.duration == q.duration, "STALE_SELECTION")
 assert(count == 1 and tl:GetIsTrackLocked("video", q.track) == false, "LOCKED_OR_MULTI_COMP")
+if q.font then
+    assert(tl:GetUniqueId()==rp.timeline():GetUniqueId() and
+           node:GetInput(q.input)==q.expected and node:GetInput(q.style_id)==q.expected_style,
+           "STALE_FONT")
+    checkFont()
+    if q.expected~=q.font then
+        assert(node:SetInput(q.input,q.font)~=false and node:GetInput(q.input)==q.font,
+               "CHECK_FONT_IN_COPY")
+    end
+    checkFont()
+    if node:GetInput(q.style_id)~=q.style then
+        assert(node:SetInput(q.style_id,q.style)~=false,"CHECK_STYLE_IN_COPY")
+    end
+    assert(node:GetInput(q.input)==q.font and node:GetInput(q.style_id)==q.style,
+           "CHECK_FONT_IN_COPY")
+    result.status,result.family,result.style="FONT_READ_BACK",q.font,q.style
+    return result
+end
 local expected, new = clean(q.expected), clean(q.value)
 assert(not sensitive and result.driver=="static" and equal(result.value,expected)
        and new~=nil and not equal(expected,new), "DYNAMIC_WRONG_TYPE_OR_CHANGED")
 if kind=="Text" then
+    assert(not group(result.reg) or sameRows(expected,new),"CHECK_LINES")
     assert(not q.write_type and captionPin(result.reg,attr)
            and (result.reg=="TextPlus" or q.published_text==true),
            "CHECK_PUBLIC_TEXT_CONTROL")
