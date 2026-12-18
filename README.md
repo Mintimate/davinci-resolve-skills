@@ -1,12 +1,12 @@
 # DaVinci Resolve Skills
 
-面向中文剪辑任务的七个 Agent Skills。配合 **resolve-pilot MCP** 操作 DaVinci Resolve，也可以离线制作透明动画、试听音频和检查成片。作者 **Mintimate**。
+面向中文剪辑任务的九个 Agent Skills。配合 **resolve-pilot MCP** 操作 DaVinci Resolve，也可以离线制作透明动画、试听音频和检查成片。作者 **Mintimate**。
 
 给小模型的用法很简单。先确认工程和权限，每次只读一个技能入口，遇到分支再打开对应参考。工具调用后根据返回值决定下一步。
 
 ## 快速安装
 
-安装 [Node.js](https://nodejs.org/)（含 npm 和 npx）与 [Git](https://git-scm.com/) 后，可通过 [Skills CLI](https://github.com/vercel-labs/skills) 直接从 GitHub 安装全部 7 个技能。仓库公开后无需仓库成员权限，私有期间需要已获授权的 Git 访问方式。
+安装 [Node.js](https://nodejs.org/)（含 npm 和 npx）与 [Git](https://git-scm.com/) 后，可通过 [Skills CLI](https://github.com/vercel-labs/skills) 直接从 GitHub 安装全部 9 个技能。仓库公开后无需仓库成员权限，私有期间需要已获授权的 Git 访问方式。
 
 ```sh
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g -y
@@ -26,8 +26,11 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git -g --agen
 # 在当前项目同时供 CodeBuddy 和 Claude Code 使用
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --agent codebuddy --agent claude-code -y
 
-# 只为当前项目的 Codex 安装 Fusion 模板技能
-npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-fusion-templates --agent codex -y
+# 只安装模板检索、实例编辑和原生动画配方，供当前项目的 Codex 使用
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-template-library --skill resolve-fusion-templates --skill resolve-fusion-recipes --agent codex -y
+
+# 只需要其中一个技能时，保留一个 --skill 即可
+npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-template-library --agent codex -y
 ```
 
 已有本地仓库或解压包时，进入包含本 README 的目录，用 `npx skills add . --list` 检查后执行 `npx skills add . -g -y`。没有 Node.js 时可以用 [Python 安装器](#python-安装器)。两种方式选一种即可。
@@ -51,13 +54,38 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 |---|---|---|
 | 确认免费版连接、中文菜单和工程副本 | [resolve-session](skills/resolve-session/SKILL.md) | 工程、实际时间线规格、通道和备份 |
 | 插入补片，给旧卡换等长动画，修提前露页 | [resolve-edit](skills/resolve-edit/SKILL.md) | 帧区间、媒体 ID、备选镜头、前后关键画面 |
-| 修改现有标题、使用内置模板、给参数打键 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | 合成、节点、输入 ID、旧值与回读结果 |
+| 查找本机内置、第三方或共享模板 | [resolve-template-library](skills/resolve-template-library/SKILL.md) | 分类、同名候选、公开控件线索、剪点余量 |
+| 操作模板实例和宏，改文字、数值或位置 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | 合成、节点、输入 ID、旧值与回读结果 |
+| 制作原生逐字、滑入停留和渐变动画 | [resolve-fusion-recipes](skills/resolve-fusion-recipes/SKILL.md) | 按实际帧率生成关键帧和对应验图参数 |
 | 生成姓名条、逐条说明页或流程图 | [resolve-motion](skills/resolve-motion/SKILL.md) | 带 Alpha 的 MOV、逐帧验证与 MCP 放置参数 |
 | 调人声和配乐，保留响指等短音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | LUFS、真峰、音效位置、试听版、混音对比 |
 | 查卡顿、拖动、局部偏色或噪点 | [resolve-qc](skills/resolve-qc/SKILL.md) | 时间戳与运动候选分列，逐帧复看 |
 | 试渲、全片渲染、保留音轨与章节 | [resolve-delivery](skills/resolve-delivery/SKILL.md) | 指定任务状态、文件参数、完整解码与流校验 |
 
 [跟着做一次完整演练](examples/operator.md) · [已有内部模板改字](skills/resolve-fusion-templates/references/controls.md) · [制作可复用的宏](skills/resolve-fusion-templates/references/insert.md) · [分层动画参数](skills/resolve-motion/references/render.md)
+
+## 使用模板
+
+模板按类型和实际能力分流。先查本机安装项，再确认效果库中的显示名和当前时间线实例。技能不包含第三方模板本体、字体、媒体或许可证。下列示例从仓库根目录执行。
+
+```sh
+python3 skills/resolve-template-library/scripts/catalog.py --summary
+python3 skills/resolve-template-library/scripts/catalog.py --kind transition --query "圆形"
+```
+
+| 任务 | 最短操作 |
+|---|---|
+| 找一个已安装的标题或发生器 | [扫描、筛选和核对候选](skills/resolve-template-library/references/catalog.md)，在已确认的空白试验时间线上试插 |
+| 转场或片段效果 | [探查剪点余量或效果实例](skills/resolve-template-library/references/operation.md)，核实后用安装版支持的接口或检查器操作 |
+| 改现有宏的参数 | [先回读，后写入](skills/resolve-fusion-templates/references/controls.md)。保留有表达式、关键帧或连接的输入 |
+| 动画需要继续编辑 | [生成原生关键帧](skills/resolve-fusion-recipes/references/recipes.md)，保留 Fusion 节点并验图 |
+
+```text
+用 $resolve-template-library 查找本机的转场。先列出同名候选，核对目标剪点的前后余量。
+使用当前环境支持的方式操作，只在副本里修改。不能确认效果时，告诉我缺哪一步。
+```
+
+扫描器读取常用路径和自定义目录中的文件与包。仅在界面注册、加密、依赖插件或资源不全的模板，可能只能列出名称或在检查器中操作。找到文件不代表已安装、授权或能直接写入。
 
 ## Python 安装器
 
@@ -119,7 +147,7 @@ python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --
 npm exec --yes --package=skills@1.10.1 -- python3 tools/check_install.py
 ```
 
-如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用上面的 GitHub 地址执行 `--list`，应当列出七项。
+如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用上面的 GitHub 地址执行 `--list`，应当列出九项。
 
 ## 验收与隐私
 

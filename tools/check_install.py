@@ -40,14 +40,15 @@ def smoke(cli, root):
                                        env=env, timeout=90, text=True, encoding="utf-8")
 
     listing = add("--list")
-    if len(NAMES) != 7 or not all(n in listing for n in NAMES):
+    if not NAMES or not all(n in listing for n in NAMES):
         raise RuntimeError("Incomplete skill discovery")
     add("-g", "--agent", "codex", "-y")
     check(home / ".agents/skills", NAMES)
-    title = "resolve-fusion-templates"
-    add("--agent", "codebuddy", "--agent", "claude-code", "--skill", title, "-y", "--copy")
+    group = sorted(["resolve-template-library","resolve-fusion-templates","resolve-fusion-recipes"])
+    flags = [word for name in group for word in ("--skill",name)]
+    add("--agent", "codebuddy", "--agent", "claude-code", *flags, "-y", "--copy")
     for directory in (".codebuddy", ".claude"):
-        check(project / directory / "skills", [title])
+        check(project / directory / "skills", group)
     print("PASS: discovery, global Codex, project CodeBuddy + Claude Code, file contents")
 
 

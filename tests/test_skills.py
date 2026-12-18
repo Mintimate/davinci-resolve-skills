@@ -10,7 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 class SkillPackages(unittest.TestCase):
     def test_skill_identity_and_interface(self):
         entries = list((ROOT/"skills").glob("*/SKILL.md"))
-        self.assertEqual(len(entries), 7)
+        expected = {"session", "edit", "template-library", "fusion-templates", "fusion-recipes",
+                    "motion", "audio", "qc", "delivery"}
+        self.assertEqual({f.parent.name for f in entries}, {"resolve-" + n for n in expected})
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"全部 {len(entries)} 个技能", readme)
+        for f in entries:
+            self.assertIn(f"skills/{f.parent.name}/SKILL.md", readme)
         for file in entries:
             with self.subTest(skill=file.parent.name):
                 title = file.parent.name

@@ -31,7 +31,9 @@ metadata:
 | 任务 | 技能 |
 |---|---|
 | 剪点、插入补片、换镜头、层级、回退 | `resolve-edit` |
-| Resolve 内部标题、模板、Fusion 节点与关键帧 | `resolve-fusion-templates` |
+| 本机模板检索、同名消歧、类型与可用性 | `resolve-template-library` |
+| 内置或第三方模板的节点、宏和静态参数 | `resolve-fusion-templates` |
+| 给现有 Fusion 合成加原生关键帧 | `resolve-fusion-recipes` |
 | 外部透明动画、姓名条、流程图 | `resolve-motion` |
 | 人声、音乐、响指与音量 | `resolve-audio` |
 | 卡顿、偏色、噪点、衔接 | `resolve-qc` |
