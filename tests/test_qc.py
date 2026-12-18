@@ -1,4 +1,6 @@
 import json
+import runpy
+from fractions import Fraction
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,6 +9,26 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).parents[1] / "skills/resolve-qc/scripts/inspect_video.py"
+
+
+class Cadence(unittest.TestCase):
+    def test_vfr_intervals_are_not_dropped_frames(self):
+        cadence = runpy.run_path(str(SCRIPT))["cadence"]
+        intervals = [1001]*30 + [2002]*4 + [4004]
+        stats = cadence(intervals, Fraction(len(intervals)*30000, sum(intervals)), Fraction(1,30000))
+        self.assertEqual(stats["cadence_status"], "review_vfr_or_timestamps")
+        self.assertEqual(stats["irregular_steps"], 35)
+        self.assertEqual(stats["dominant_step_ticks"], 1001)
+        self.assertEqual([v["count"] for v in stats["step_histogram"]], [30,4,1])
+
+    def test_rounding_empty_duplicate_and_bounded_histogram(self):
+        cadence = runpy.run_path(str(SCRIPT))["cadence"]
+        def read(values):
+            return cadence(values, Fraction(30000,1001), Fraction(1,1000))
+        self.assertEqual(read([33,34,33])["cadence_status"], "regular_within_tick")
+        self.assertEqual(read([])["cadence_status"], "insufficient_data")
+        self.assertEqual(read([33,0])["cadence_status"], "review_duplicate_pts")
+        self.assertEqual(read(list(range(1,51)))["other_intervals"], 42)
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "requires FFmpeg")

@@ -1,12 +1,38 @@
 #!/usr/bin/env python3
 """Local, read-only timing and region checks. Emit bounded JSON, never raw footage."""
 import argparse
+from collections import Counter
 from fractions import Fraction
 import json
 import math
 from pathlib import Path
 import subprocess
 import sys
+
+
+def cadence(deltas, rate, tick):
+    """Measure presentation intervals, not lost frames. Allow timescale rounding."""
+    step = 1 / (rate * tick)
+    lo, hi = math.floor(step), math.ceil(step)
+    unusual = [i+1 for i, d in enumerate(deltas) if d <= 0 or not lo <= d <= hi]
+    counts = Counter(deltas)
+    histogram = [dict(ticks=d, ms=round(float(d*tick*1000), 4), count=n)
+                 for d, n in counts.most_common(8)]
+    positive = Counter({d: n for d, n in counts.items() if d > 0})
+    main = positive.most_common(1)[0][0] if positive else None
+    if not deltas:
+        status = "insufficient_data"
+    elif min(deltas) <= 0:
+        status = "review_duplicate_pts"
+    elif unusual:
+        status = "review_vfr_or_timestamps"
+    else:
+        status = "regular_within_tick"
+    return dict(cadence_status=status, dominant_step_ticks=main,
+                interval_count=len(deltas), step_histogram=histogram,
+                other_intervals=len(deltas)-sum(row["count"] for row in histogram),
+                irregular_steps=len(unusual), suspect_packet_indices=unusual[:10],
+                max_step_ms=round(float(max(deltas, default=0)*tick*1000), 4))
 
 
 def timing(path):
@@ -45,19 +71,17 @@ def timing(path):
     if not items:
         raise ValueError("no timestamped video packets")
     items.sort()
-    step = 1 / (rate * tick)
-    lo, hi = math.floor(step), math.ceil(step)
-    deltas = [b[0]-a[0] for a, b in zip(items, items[1:])]
-    unusual = [i+1 for i, d in enumerate(deltas) if d <= 0 or not lo <= d <= hi]
+    stats = cadence([b[0]-a[0] for a, b in zip(items, items[1:])], rate, tick)
+    if incomplete:
+        stats["cadence_status"] = "review_missing_pts"
     keys = [i for i, (_, key) in enumerate(items) if key]
     gaps = [b-a for a, b in zip(keys, keys[1:])]
     return dict(video=info, timestamped_packets=len(items), missing_pts=incomplete,
-                non_increasing_dts=out_of_order, irregular_steps=len(unusual),
-                suspect_packet_indices=unusual[:10], key_packets=len(keys),
+                non_increasing_dts=out_of_order, key_packets=len(keys),
                 first_key=keys[0] if keys else None,
                 max_key_interval_packets=max(gaps, default=None),
                 tail_packets=len(items)-keys[-1] if keys else None,
-                max_step_ms=round(float(max(deltas, default=0)*tick*1000), 4))
+                **stats)
 
 
 def analyse_roi(path, report, args):
