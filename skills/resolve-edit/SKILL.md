@@ -12,8 +12,16 @@ metadata:
 1. 读 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":3})`，逐轨检查目标附近。核实片段名、来源、起帧、帧数、轨道开关及上方遮挡。先用 `timeline_frames` 看画面。空隙以实际位置判断。
 2. **选一种方法**。在空轨增加图层用 `append_clips`。同位置换等长视频用备选镜头。关掉调色或改变构图见 [轨道与剪点](references/cuts.md)。若要改模板里的控件，查看 `resolve-fusion-templates`。
 3. 用 `import_media({"bin":"Motion","paths":["LOCAL_MOV"]})` 导入允许使用的素材，先将 LOCAL_MOV 换为本机绝对路径。检查成功项、帧率、帧数、实际路径和 `media_pool_id`，拒绝离线素材或错版本。静帧与不同帧率片段要先确认持续时间处理方式。
-4. 用 [精确落位工具](references/placement.md) 生成请求。写之前打开 `open_page({"page":"edit"})` 并再次检查副本名。每次只发一个请求，出现部分成功先查现场。
-5. 比较前后总长度、该段起止、原上下层和左右剪点。执行生成的 `verify` 请求，看前一帧、首帧、中间、尾帧、后一帧。首尾透明的图层还要检查进入后与退出前。再听声音是否跟动作对齐。
+4. 可直接按下方示例准备请求。需要自动换算帧号时，可选用 [精确落位工具](references/placement.md)。写之前打开 `open_page({"page":"edit"})` 并再次检查副本名。每次只发一个请求，出现部分成功先查现场。
+5. 比较前后总长度、该段起止、原上下层和左右剪点。用 `timeline_frames` 看前一帧、首帧、中间、尾帧、后一帧。首尾透明的图层还要检查进入后与退出前。再听声音是否跟动作对齐。
+
+## 直接调用 MCP 的例子
+
+以 60 fps 副本为例，V3 的 [600,780) 已确认空闲且在时间线范围内。把 `MEDIA_ID` 换成同帧率素材的真实 ID。只取素材开头 180 帧视频。向 `append_clips` 传入下列参数，检查实际位置与 `warnings`。用 `timeline_frames` 核对 599、600、690、779、780 帧，剔除越界帧。原位替换已有片段时改用备选镜头，不能照搬此例。
+
+```json
+{"timeline":"Cut_work","clips":[{"media_pool_id":"MEDIA_ID","media":"video","track":3,"in_seconds":0,"record_seconds":10,"duration_seconds":3}]}
+```
 
 ## 坐标速查
 

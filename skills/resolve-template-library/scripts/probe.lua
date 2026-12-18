@@ -1,4 +1,4 @@
--- The caller supplies q as a literal via prepare.py. No evaluation of template files.
+-- Prepend a literal q table directly or via prepare.py. No evaluation of template files.
 local p, t = rp.project(), rp.timeline()
 assert(p and t and t:GetName()==q.timeline and p:GetName()==q.project,"WRONG_CONTEXT")
 local base=t:GetStartFrame()

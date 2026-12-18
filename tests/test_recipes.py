@@ -48,6 +48,11 @@ class Recipes(unittest.TestCase):
                                  [args["from"], args["to"], args["to"], args["from"]])
                 self.assertAlmostEqual(keys[-1]["seconds"], 89/30)
 
+    def test_mcp_example_matches_plan(self):
+        entry = (BASE / "SKILL.md").read_text(encoding="utf-8")
+        args = json.loads(entry.split("```json\n", 1)[1].split("```", 1)[0])
+        self.assertEqual(args, recipe.plan(EXAMPLES["write_on"])["keyframe_fusion"])
+
     def test_fractional_fps_and_timeline_edges(self):
         plan = recipe.plan(dict(EXAMPLES["slide"], fps="30000/1001", start=0, timeline_frames=90))
         self.assertEqual(plan["check"]["local_key_frames"], [0, 12, 75, 89])

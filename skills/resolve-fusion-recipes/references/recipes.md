@@ -1,6 +1,8 @@
 # 帧号和配方
 
-每例只处理一个已确认的空闲控件。把一段 JSON 存成工作目录中的 `plan.json`，在技能目录执行 `python3 scripts/recipe.py < plan.json`。也可把 JSON 直接交给进程标准输入。输出为两个工具参数对象和核对摘要。仅使用 Python 标准库。
+每例只处理一个已确认的空闲控件。下方 JSON 是计算用的配方。直接使用 MCP 时，把 `tool` 映射到 `fusion_tool`，保留 `track`、`index`、`input`，按[入口](../SKILL.md)填写 `easing` 与 `keys`。滑入和渐变在 0 帧写 `from`，在 `enter` 帧写 `to`。需要退出时，在 `duration - 1 - exit` 帧保持 `to`，最后一帧回到 `from`。每个帧号都换成片段内秒数。数值键使用 `value`，二维位置键使用 `point` 数组。不要把配方直接发送给工具。
+
+可选的计算方式是把一段 JSON 存成工作目录中的 `plan.json`，在技能目录执行 `python3 scripts/recipe.py < plan.json`。也可把 JSON 直接交给进程标准输入。输出为两个工具参数对象和核对摘要。仅使用 Python 标准库。
 
 以下示例均为 Demo 项目 Cut_work 工作副本中的独立试验，V2 上第一个片段从片内第 120 帧起，长 90 帧，时间线总长 900 帧。示例节点名不能直接当作模板名称。
 

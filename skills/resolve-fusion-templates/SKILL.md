@@ -9,13 +9,13 @@ metadata:
 
 先读用户任务，只走对应的一条分支。下列均为 Resolve Pilot 的工具短名。以宿主列出的实际参数为准。
 
-1. 调用 `resolve_pilot_status({})`。首次使用 `console` 先提醒用户暂时别同时输入。读取 `get_workflow_guide({"name":"animation"})` 和 `get_resolve_state({"include_clips":true})`。确认项目、当前时间线、时间线帧率、轨号和目标区间。
+1. 调用 `resolve_pilot_status({})`。首次使用 `console` 先提醒用户暂时别同时输入。用 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":2})` 查目标轨，将 2 换成实际轨号。动画工具用法不明时再读 `get_workflow_guide({"name":"animation"})`。确认项目、当前时间线、时间线帧率、轨号和目标区间。
 2. 只问现状时保持只读。修改前在工作副本核对身份。例：项目 Demo，原时间线 Cut。若副本名未占用，用 `manage_timelines({"action":"duplicate","name":"Cut","new_name":"Cut_work"})`。重读状态，必要时用 `manage_timelines({"action":"open","name":"Cut_work"})`。遇到同名旧副本不要猜测归属。
 3. 按对象分流。
 
 | 用户要什么 | 首选路径 |
 |---|---|
-| 找已安装的模板或同名候选 | 先用 `resolve-template-library` 查询本机目录和包，再到效果库确认 |
+| 找已安装的模板或同名候选 | 用 `resolve-template-library` 在效果库核对名称和预览，需要时再查本机目录和包 |
 | 新加文字、打字机、淡入、滑入 | [新标题与模板选择](references/insert.md) 中的 `add_title` |
 | 调用指定模板、改转场、保存自己的宏 | [模板库与空时间线试插](references/insert.md) |
 | 只有 MCP，试插后要保留可编辑的标题 | [包装为复合片段再上轨](references/compound.md) |

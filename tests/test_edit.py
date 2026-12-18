@@ -48,6 +48,13 @@ def plan(*args):
 
 
 class Edit(unittest.TestCase):
+    def test_mcp_example_matches_plan(self):
+        entry = (PLAN.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        args = json.loads(entry.split("```json\n", 1)[1].split("```", 1)[0])
+        p = plan("--source-in", "0", "--source-frames", "180", "--pool-id", "MEDIA_ID",
+                 "append", "--free")
+        self.assertEqual(args, p["request"]["arguments"])
+
     def test_boundaries(self):
         p = plan("append", "--free")
         self.assertEqual((216600, 216779), (p["absolute_first"], p["absolute_last"]))

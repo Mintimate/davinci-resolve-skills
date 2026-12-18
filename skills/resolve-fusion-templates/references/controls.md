@@ -2,7 +2,15 @@
 
 ## 调用约定
 
-在本技能目录运行 `python3 scripts/request.py`，将下方 JSON 作为标准输入。输出的整个对象就是 `run_lua` 参数，交给 MCP 执行。这个生成器不连接 Resolve。无 Python 时可以读取 [fusion.lua](../scripts/fusion.lua)，只替换其首行的 Lua 表，把完整内容放到工具的 `code` 字段。文本含引号、换行等内容时优先用生成器。仅向可信的本机服务传递参数。
+先读 [fusion.lua](../scripts/fusion.lua)。直接调用 MCP 时，只替换文件首行的 `local q` 表。把完整 Lua 放进 `run_lua` 的 `code` 字段。每次根据上一步的返回添加必要字段。前 3 步省略 `apply`，保持只读。
+
+例如第 2 步已经查到节点名后，第 3 步用这样的首行。下方各例的 JSON 键值要写成 Lua 表，不能直接粘贴 JSON 到 Lua。
+
+```lua
+local q = {project="Demo", timeline="Cut_work", track=2, start=120, tool="Caption", input="StyledText"}
+```
+
+也可在本技能目录用 `python3 scripts/request.py` 读取下方 JSON 标准输入，把输出的整个对象作为 `run_lua` 参数。此生成器不连接 Resolve。文字含引号、换行等内容时优先用生成器或在检查器修改，避免向脚本拼入未转义的文本。仅向可信的本机服务传递参数。
 
 例如，同名两段在 V2 的片内第 120 与 360 帧起，用户要第二段就传 360。
 
@@ -18,7 +26,7 @@
 {"project":"Demo","timeline":"Cut_work","track":2,"start":120}
 ```
 
-读取 `result.status`。遇到 `NO_COMP` 时检查它是否是普通标题、复合片段、特效或烘焙进视频的图层。有多个合成时 `CHOOSE_COMP` 会列出名称，按实际的 1 起算 `comp` 索引继续探查；写入走检查器核准当前合成。不要自动添加新合成来“修复”缺失。
+读取 `result.status`。遇到 `NO_COMP` 时检查它是否是普通标题、复合片段、特效或烘焙进视频的图层。有多个合成时 `CHOOSE_COMP` 会列出名称，按实际的 1 起算 `comp` 索引继续探查。写入走检查器核准当前合成。不要自动添加新合成来“修复”缺失。
 
 `LIST` 每页返回至多 16 个对象，`total` 更大时传 `"skip":16` 继续。节点的 `id` 是实例名，`reg` 是工具类型。先看顶层发布控件，再看对应的 Text+。下面的 `Caption` 只是假设查询结果，不能照搬。
 

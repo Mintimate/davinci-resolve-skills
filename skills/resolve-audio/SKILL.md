@@ -24,7 +24,9 @@ metadata:
 
 ## 2. 测量并保留参照
 
-在技能目录运行，依赖 Python 3 标准库、FFmpeg 与 FFprobe。文件名换为本机路径。示例中 `2.5` 是指定音轨相对开头的事件秒数，无需定位时去掉 `--cue`。
+先按[测量与试听](references/listen.md)调用 `analyze_quality`，检查静音、突响和过轻片段，回听候选处与动作前后。需要试混时直接用第 3 步的 `mix_audio`。相对音量检测无法代替 LUFS、真峰测量或瞬态对齐。
+
+以下本地命令均为可选项，在技能目录运行，依赖 Python 3 标准库、FFmpeg 与 ffprobe。文件名换为本机路径。示例中 `2.5` 是指定音轨相对开头的事件秒数，无需定位时去掉 `--cue`。
 
 ```sh
 python3 scripts/audio.py measure voice.wav --cue 2.5
@@ -34,11 +36,13 @@ python3 scripts/audio.py measure voice.wav --cue 2.5
 
 ## 3. 只走需要的一条处理路径
 
-- **温和调整**　先对人声试用 `python3 scripts/audio.py enhance voice.wav candidate.wav --cue 2.5`。输出独立 48 kHz 浮点 WAV，指定事件前后各 80 毫秒保留原声。原声已满意时跳过。
+- **可选的局部保护**　先对人声试用 `python3 scripts/audio.py enhance voice.wav candidate.wav --cue 2.5`。输出独立 48 kHz 浮点 WAV，指定事件前后各 80 毫秒保留原声。原声已满意时跳过。
 - **人声和配乐一起混**　按 [混音示例](references/listen.md) 调用 `mix_audio`，先用代表性片段评估。此工具生成新文件，不能直接在时间线上改推子。它会处理整体响度，需重新核对短音效。
 - **回填工程**　确认试听合适且任务包含剪辑后，按 [对齐替代轨](references/replace.md) 操作。新轨与其覆盖的旧声音只保留一份可闻。任务只要试听时交付试听文件即可。
 
 ## 4. 用导出文件复核
+
+先用 `probe_media` 核对两份成片的音轨与时长，回听相同片段。若有下方工具可进一步比较音频数据。只试听过时不能声称音轨完全相同。
 
 ```sh
 python3 scripts/audio.py compare before.mp4 after.mp4 --cue 2.5

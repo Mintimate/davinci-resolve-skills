@@ -1,11 +1,21 @@
 # 试插与剪点检查
 
-示例从技能目录运行，脚本只生成 JSON。先读 [probe.lua](../scripts/probe.lua)。将输出的完整对象作为 `run_lua` 参数发送。只读返回结果在 `result` 中。若只有待执行的 Lua，先完成实际执行并取得结果。
+直接使用 MCP 时，先读 [probe.lua](../scripts/probe.lua)。选下方一行，换成已核实的值，放在该文件正文之前。把合并后的 Lua 作为 `run_lua` 的 `code` 发送。每次只选一行，检查 `result`。以下探查均不写入。
+
+```lua
+local q = {kind="title", project="Demo", timeline="Title_scratch", insert_into_empty=false}
+local q = {kind="transition", project="Demo", timeline="Cut_work", track=1, frame=240, frames=30}
+local q = {kind="effect", project="Demo", timeline="Cut_work", track=2, frame=120}
+```
+
+发生器用 `kind="generator"`。探查后按下方同类步骤判断结果。需要试插时，在获准的空时间线上从效果库操作，或用下方已核实 ID 的请求。不要把未转义的外部内容拼入代码。
+
+下方 Python 命令是可选的参数生成方式，在技能目录运行，把输出的完整 JSON 交给 `run_lua`。与直接方式二选一。若只有待执行的 Lua，先取得真实执行结果。
 
 ## 标题或发生器
 
 1. 从效果库核对名称、类型和字体。只接受已信任且允许使用的模板。普通标题、非 Fusion 发生器、宏和转场不走此插入方式。
-2. 记录当前工作副本，确认试验名未占用。任务允许创建时间线时，用 `append_clips({"new_timeline":"Title_scratch","clips":[],"new_timeline_fps":30})` 新建空时间线。按实际帧率设置；使用 `manage_timelines` 核实画幅。在剪辑页把播放头放到首帧。
+2. 记录当前工作副本，确认试验名未占用。任务允许创建时间线时，用 `append_clips({"new_timeline":"Title_scratch","clips":[],"new_timeline_fps":30})` 新建空时间线。按实际帧率设置。使用 `manage_timelines` 核实画幅。在剪辑页把播放头放到首帧。
 3. 先运行以下只读探针并发送生成的请求。把名称换成实测值。
 
 ```sh
