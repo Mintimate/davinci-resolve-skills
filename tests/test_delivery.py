@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import runpy
 import subprocess
 import shutil
 import sys
@@ -12,6 +13,28 @@ FF = ["ffmpeg", "-v", "error", "-nostdin", "-n"]
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "requires FFmpeg")
 class Delivery(unittest.TestCase):
+    def test_same_chapters_requires_actual_titles(self):
+        same = runpy.run_path(str(SCRIPT))["same_chapters"]
+        for title in (None, "", "  "):
+            tags = {} if title is None else {"title": title}
+            chapter = {"start_time":"0", "end_time":"1", "tags":tags}
+            self.assertFalse(same([chapter],[chapter],.01))
+
+    def test_probe_only_and_fractional_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp)/"fractional.mp4"
+            subprocess.run(FF+["-f","lavfi","-i","testsrc2=s=160x90:r=30000/1001:d=1",
+                                "-c:v","libx264",str(f)],check=True)
+            base = [sys.executable,str(SCRIPT),str(f)]
+            info = json.loads(subprocess.check_output(base))
+            self.assertIsNone(info["ok"])
+            self.assertEqual(info["status"],"info_only")
+            bad = subprocess.run(base+["--fps","29.97"],capture_output=True)
+            self.assertEqual(bad.returncode,1)
+            self.assertIn("30000/1001", json.loads(bad.stdout)["notes"][0])
+            good = json.loads(subprocess.check_output(base+["--fps","30000/1001"]))
+            self.assertEqual(good["status"],"passed")
+
     def test_check_and_remux(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)

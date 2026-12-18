@@ -29,7 +29,8 @@ def payload(f, kind):
 
 def same_chapters(a, b, tolerance):
     for x, y in zip(a, b):
-        if x.get("tags", {}).get("title") != y.get("tags", {}).get("title"):
+        title = x.get("tags", {}).get("title", "")
+        if not title.strip() or title != y.get("tags", {}).get("title"):
             return False
         for key in ["start_time", "end_time"]:
             if abs(float(x[key])-float(y[key])) > tolerance:
@@ -70,10 +71,14 @@ def main():
     aud = tracks(meta, "audio")
     chapters = meta.get("chapters", [])
     checks = {}
+    notes = []
     if opt.size:
         checks["size"] = f'{v["width"]}x{v["height"]}' == opt.size.lower()
     if opt.fps is not None:
         checks["fps"] = rate == opt.fps
+        if rate != opt.fps:
+            notes.append(f"Measured fps is {rate}. Check the exact source and target time bases, "
+                         "not a rounded display label.")
     if opt.frames is not None:
         count = v.get("nb_frames")
         if not count or count == "N/A":
@@ -103,9 +108,13 @@ def main():
         cmd = ["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-i", str(f),
                "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-"]
         checks["decode"] = subprocess.run(cmd).returncode == 0
+    ok = all(checks.values()) if checks else None
+    if ok is None:
+        notes.append("Inspection only. No acceptance checks were requested.")
+    status = "info_only" if ok is None else ("passed" if ok else "failed")
     print(json.dumps(dict(video=v, audio=aud, chapters=len(chapters), checks=checks,
-                          ok=all(checks.values()) if checks else None), indent=2))
-    return 0 if all(checks.values()) else 1
+                          ok=ok, status=status, notes=notes), indent=2))
+    return 1 if ok is False else 0
 
 if __name__ == "__main__":
     try:
