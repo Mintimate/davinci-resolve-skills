@@ -1,10 +1,19 @@
 local q = {project="Demo", timeline="Cut_work", track=2, start=120}
 -- run_lua code. The first line is the ONLY per-call configuration. Start read-only.
+-- Skip only Resolve's list metadata. Preserve keyed and sparse entries.
+local function entries(list)
+    assert(type(list)=="table", "UNAVAILABLE_LIST")
+    local key
+    return function()
+        repeat key=next(list,key) until key~="__flags"
+        if key~=nil then return key,list[key] end
+    end
+end
 local project, tl = rp.project(), rp.timeline()
 assert(project:GetName() == q.project and tl:GetName() == q.timeline, "WRONG_CONTEXT")
 local origin = tl:GetStartFrame()
 local found
-for _, clip in pairs(tl:GetItemListInTrack("video", q.track)) do
+for _, clip in entries(tl:GetItemListInTrack("video", q.track)) do
     if clip:GetStart() == origin + q.start then
         assert(not found, "AMBIGUOUS_START")
         found = clip
@@ -28,7 +37,7 @@ local attrs = comp:GetAttrs()
 result.render_start = attrs.COMPN_RenderStart
 result.render_end = attrs.COMPN_RenderEnd
 local rows, node, target, kind, attr = {}
-for _, tool in pairs(comp:GetToolList(false)) do
+for _, tool in entries(comp:GetToolList(false)) do
     local a = tool:GetAttrs()
     local name, reg = a.TOOLS_Name, a.TOOLS_RegID
     if q.tool and q.tool == name then
@@ -51,7 +60,7 @@ local function state(input)
 end
 if q.tool then
     assert(node, "NO_NODE")
-    for _, pin in pairs(node:GetInputList()) do
+    for _, pin in entries(node:GetInputList()) do
         local a = pin:GetAttrs()
         local id = a.INPS_ID
         if id and q.input == id then
@@ -79,7 +88,7 @@ end
 local function point(v)
     if type(v)~="table" or not finite(v[1]) or not finite(v[2]) then return nil end
     for k, val in pairs(v) do
-        if k~=1 and k~=2 and not (k==3 and val==0) then return nil end
+        if k~="__flags" and k~=1 and k~=2 and not (k==3 and val==0) then return nil end
     end
     return {v[1],v[2]}
 end

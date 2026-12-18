@@ -1,4 +1,13 @@
 -- Prepend a literal q table directly or via prepare.py. No evaluation of template files.
+-- Skip only Resolve's list metadata. Preserve keyed and sparse entries.
+local function entries(list)
+    assert(type(list)=="table", "UNAVAILABLE_LIST")
+    local key
+    return function()
+        repeat key=next(list,key) until key~="__flags"
+        if key~=nil then return key,list[key] end
+    end
+end
 local p, t = rp.project(), rp.timeline()
 assert(p and t and t:GetName()==q.timeline and p:GetName()==q.project,"WRONG_CONTEXT")
 local base=t:GetStartFrame()
@@ -13,7 +22,7 @@ if q.kind=="title" or q.kind=="generator" then
         for i=1,t:GetTrackCount(kind) do
             local list=t:GetItemListInTrack(kind,i)
             assert(type(list)=="table","UNAVAILABLE_TRACK")
-            if next(list) then report.status="NOT_EMPTY";return report end
+            for _ in entries(list) do report.status="NOT_EMPTY";return report end
         end
     end
     report.status="EMPTY"
@@ -45,7 +54,7 @@ assert(type(clips)=="table","UNAVAILABLE_TRACK")
 if q.kind=="transition" then
     local left,right
     report.overlaps=0
-    for _,item in pairs(clips) do
+    for _,item in entries(clips) do
         if item:GetEnd()==target then assert(not left,"AMBIGUOUS_LEFT");left=item end
         if item:GetStart()==target then assert(not right,"AMBIGUOUS_RIGHT");right=item end
         if item:GetStart()<target and item:GetEnd()>target then report.overlaps=report.overlaps+1 end
@@ -64,7 +73,7 @@ if q.kind=="transition" then
 end
 assert(q.kind=="effect","UNSUPPORTED_KIND")
 local selected
-for _,item in pairs(clips) do
+for _,item in entries(clips) do
     if item:GetStart()==target then assert(not selected,"AMBIGUOUS_START");selected=item end
 end
 assert(selected,"NO_ITEM")
@@ -73,7 +82,7 @@ report.comps=number(function()return selected:GetFusionCompCount()end)
 local ok,fx=pcall(function()return selected:GetEffects()end)
 if ok and type(fx)=="table" then
     report.effect_count=0
-    for _ in pairs(fx) do report.effect_count=report.effect_count+1 end
+    for _ in entries(fx) do report.effect_count=report.effect_count+1 end
 end
 report.status="CHECK_EFFECT_INSTANCE"
 return report

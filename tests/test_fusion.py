@@ -25,7 +25,7 @@ local pin = {
 }
 local text = {
  GetAttrs=function() return {TOOLS_Name="Caption", TOOLS_RegID="TextPlus"} end,
- GetInputList=function() return {x=pin} end,
+ GetInputList=function() return {x=pin,__flags=4194304} end,
  GetInput=function() return value end,
  SetInput=function(self, name, v)
   writes=writes+1
@@ -35,7 +35,7 @@ local text = {
 }
 local comp = {
  GetAttrs=function() return {COMPN_RenderStart=24} end,
- GetToolList=function() return {text} end
+ GetToolList=function() return {named=text,__flags=4194304} end
 }
 local item = {
  GetStart=function() return 1120 end,
@@ -51,7 +51,7 @@ local copy = {
  GetUniqueId=function() return "tl-copy" end,
  GetItemListInTrack=function(self,k,t)
   assert(k=="video" and t==2)
-  return {{GetStart=function() return 1001 end},item,duplicate and item or nil}
+  return {{GetStart=function() return 1001 end},item,duplicate and item or nil,__flags=4194304}
  end,
  GetIsTrackLocked=function() return locked or false end
 }
@@ -126,7 +126,7 @@ text.SetInput=function(self,k,v)
 end
 """
         point = """
-value={.5,.5,0}
+value={.5,.5,0,__flags=4194304}
 pin.GetAttrs=function()
     return {INPS_ID="Center",INPS_DataType="Point",INPID_InputControl="OffsetControl"}
 end

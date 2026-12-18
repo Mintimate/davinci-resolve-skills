@@ -21,9 +21,11 @@ for _,kind in ipairs({"video","audio","subtitle"}) do
     for i=1,t:GetTrackCount(kind) do
         local items=t:GetItemListInTrack(kind,i)
         assert(type(items)=="table", "TRACK_UNAVAILABLE")
-        for _,item in pairs(items) do
-            assert(not clip and kind=="video" and i==1, "NOT_A_SINGLE_V1_TITLE")
-            clip=item
+        for key,item in pairs(items) do
+            if key~="__flags" then
+                assert(not clip and kind=="video" and i==1, "NOT_A_SINGLE_V1_TITLE")
+                clip=item
+            end
         end
     end
 end

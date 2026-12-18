@@ -112,13 +112,13 @@ class Catalog(unittest.TestCase):
 
 MOCK = """
 local function val(v) return function() return v end end
-local clip={ GetStart=val(1000),GetEnd=val(1070),GetRightOffset=val(2),
+local clip={ GetEffects=val({__flags=4194304,style={}}), GetStart=val(1000),GetEnd=val(1070),GetRightOffset=val(2),
   GetFusionCompCount=val(1), GetDuration=val(70), GetUniqueId=val('c') }
 local second={ GetStart=val(1070),GetEnd=val(1130),GetLeftOffset=val(6) }
 local count=0
 local t={ GetName=val('Title_scratch'),GetUniqueId=val('t'), GetStartFrame=val(1000),
   GetEndFrame=val(1130),GetSetting=val('30'), GetTrackCount=val(1),
-  GetItemListInTrack=function(_,k) if k=='video' and busy then return {second,clip} end return {} end,
+  GetItemListInTrack=function(_,k) if k=='video' and busy then return {second,clip,__flags=4194304} end return {__flags=4194304} end,
   GetIsTrackEnabled=val(true),GetIsTrackLocked=val(false),GetCurrentTimecode=val('0'),GetStartTimecode=val('0'),
   InsertFusionTitleIntoTimeline=function(_,name) count=count+1 return clip end,
   InsertFusionGeneratorIntoTimeline=function(_,name) count=count+1 return clip end }
@@ -137,6 +137,13 @@ class Prepare(unittest.TestCase):
         subprocess.run([LUA,"-"],input=MOCK+"\nlocal function run()\n"+payload+"\nend\n"+snippet,
                        text=True,check=True)
 
+    def test_unexpected_track_keys_cannot_permit_writes(self):
+        payload = code("title", "--name", "Test", "--fps", "30", "--project-id", "p",
+                       "--timeline-id", "t", "--insert-into-empty")
+        self.check(payload, "t.GetItemListInTrack=val({__flags=1,other=2}); "
+                   "assert(run().status=='NOT_EMPTY' and count==0); "
+                   "t.GetItemListInTrack=val(nil); assert(not pcall(run) and count==0)")
+
     def test_empty_only(self):
         for kind in ("title","generator"):
             self.check(code(kind), "assert(run().status=='EMPTY' and count==0)")
@@ -151,7 +158,7 @@ class Prepare(unittest.TestCase):
                    "busy=true; local d=run();assert(d.status=='POSSIBLE_SHORT_HANDLES' "
                    "and d.required_each==5 and not d.written and count==0)")
         self.check(code("effect","--frame","0"),
-                   "busy=true;local d=run();assert(d.clip_id=='c' and d.effect_count==nil "
+                   "busy=true;local d=run();assert(d.clip_id=='c' and d.effect_count==1 "
                    "and not d.written and count==0)")
         bad = PREP+["transition","--project","Demo","--timeline","Title_scratch",
                     "--frame","70","--frames","8","--insert-into-empty"]

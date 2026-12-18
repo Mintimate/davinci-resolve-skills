@@ -12,8 +12,8 @@ local item={GetStart=id(1000),GetName=id("Test"),GetDuration=id(90),GetUniqueId=
 local work={GetName=id("Cut_work"),GetUniqueId=id("work"),GetSetting=id("30")}
 local t={GetName=id("Title_scratch"),GetUniqueId=id("scratch"),GetSetting=id("30"),
          GetIsTrackEnabled=id(true),GetIsTrackLocked=id(false),GetStartFrame=id(1000),
-         GetTrackCount=id(1),GetItemListInTrack=function(_,k) if k=="video" then return {item} end
-            if k=="audio" and double then return {item} end return {} end,
+         GetTrackCount=id(1),GetItemListInTrack=function(_,k) if k=="video" then return {item,__flags=4194304} end
+            if k=="audio" and double then return {item,__flags=4194304} end return {__flags=4194304} end,
          CreateCompoundClip=function(_,items,opts)
             assert(items[1]==item and opts.name=="Chapter_01")
             made=made+1

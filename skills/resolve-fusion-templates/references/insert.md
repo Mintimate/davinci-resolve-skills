@@ -30,9 +30,11 @@ local ok, entries = pcall(function() return resolve:GetEffectsList("video") end)
 if not ok or type(entries) ~= "table" then return {available=false} end
 local total, names = 0, {}
 for key, value in pairs(entries) do
-    total = total + 1
-    local label = type(value) == "string" and value or (type(key) == "string" and key)
-    if label and #names < 12 then names[#names+1] = label end
+    if key ~= "__flags" then
+        total = total + 1
+        local label = type(value) == "string" and value or (type(key) == "string" and key)
+        if label and #names < 12 then names[#names+1] = label end
+    end
 end
 return {available=true, total=total, sample=names}
 ```
@@ -53,7 +55,11 @@ assert(p:GetName() == "Demo" and t:GetName() == "Title_scratch")
 assert(not p:IsRenderingInProgress() and resolve:GetCurrentPage() == "edit")
 for _, k in ipairs({"video","audio","subtitle"}) do
     for i=1,t:GetTrackCount(k) do
-        assert(next(t:GetItemListInTrack(k,i)) == nil, "REQUIRES_EMPTY_TIMELINE")
+        local items = t:GetItemListInTrack(k,i)
+        assert(type(items)=="table", "UNAVAILABLE_TRACK")
+        for key in pairs(items) do
+            assert(key=="__flags", "REQUIRES_EMPTY_TIMELINE")
+        end
     end
 end
 assert(t:GetCurrentTimecode() == t:GetStartTimecode(), "GO_TO_START")
