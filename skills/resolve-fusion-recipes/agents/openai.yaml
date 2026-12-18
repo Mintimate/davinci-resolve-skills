@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fusion 原生动画配方"
+  short_description: "为已有合成按实际帧率生成逐字、位移或数值动画的关键帧和验图参数"
+  default_prompt: "用 $resolve-fusion-recipes 给一个已确认的标题生成滑入、停留和退场的关键帧计划，先不写入。"
