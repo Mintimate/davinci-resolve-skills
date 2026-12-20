@@ -4,6 +4,8 @@
 
 ## 可用布局
 
+**片头和片尾**。参见[骨架屏生成及踩点](skeleton.md)。`intro` 和 `outro` 默认不透明，只有传入 `--transparent` 才把边缘和首尾让给下层。
+
 **讲者条**。先展开色块，再依次滑入名字和身份，阅读时停止移动，末尾滑出。
 
 ```sh
@@ -22,7 +24,7 @@ python3 scripts/render.py steps.mov --style card --title "数据迁移" --item "
 python3 scripts/render.py diagram.mov --style flow --title "Data flow" --item "Browser" --item "Service" --item "Database" --fps 30000/1001 --frames 180 --cue 18 --cue 55 --cue 96
 ```
 
-## 帧数与参数
+## 常规叠加动效的帧数与参数
 
 - `--frames` 填 E − S。例中 S = 90、E = 240，生成 150 帧，尾帧是 239。时间线的起始时码不加进 S。分数帧率直接传分数，按 Resolve 读回的实际帧率检查。
 - `--cue` 是每一行或每个节点**开始出现**的局部帧。按旁白起帧减 S，必要时提前几帧。每项一个，严格递增。不传则自动错峰。出入场各约 0.4 秒，短片段自动缩短，脚本拒绝装不下基本进退场的时间。若剪点前来不及读完，先缩短文案或减少节点。

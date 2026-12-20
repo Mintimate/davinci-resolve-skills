@@ -1,13 +1,15 @@
 ---
 name: resolve-motion
-description: 为 DaVinci Resolve 制作动态姓名条、分步说明页和流程图。也适用于配合 MCP 制作计数器、进度条或给静帧做推拉。若要求保留模板的可编辑参数，先选择 Fusion 模板方案。
+description: 为 DaVinci Resolve 生成骨架屏开场与片尾、分层标志动画、点赞投币收藏动效、动态姓名条、说明页、流程图和章节进度条。可独立输出 MOV，或通过 MCP 放到工作副本。指定可编辑模板时先走 Fusion。
 metadata:
   author: Mintimate
 ---
 
 # 给已有剪辑加动效
 
-用户指定 Fusion、模板花字或可编辑动画时，先走 `resolve-fusion-templates` 的 `references/native.md`。从文件找候选用 `resolve-template-library`，自己做逐字或弹跳动画用 `resolve-fusion-recipes`。保留原节点与入退场，先完成一条并验图。
+**要片头或片尾小样**，先看[骨架屏的两条命令](references/skeleton.md)。`intro` 推进并分层组装，`outro` 拉回并依次点赞、投币、收藏。省略标题、标志、按钮文案即可生成匿名样片。默认是全屏成片，叠加原生动态背景才加 `--transparent`。只要素材时在验片后停下。
+
+指定 Fusion 转场或需要找模板时，用 `resolve-template-library`。原生标题或生成器用 `resolve-fusion-templates` 的 `references/native.md`。自己做逐字或弹跳动画用 `resolve-fusion-recipes`。保留原节点与入退场，先完成一条并验图。
 
 1. **选路线**。普通单行标题用 `add_title`，简单计数、进度条用 `make_overlay`，推拉用 `animate_clip`。需要修改现有模板控件时可用 `$resolve-fusion-templates`。看[MCP 工具示例和回读](references/mcp.md)。多层文字可用独立标题在不同空轨错开入场，逐条核对位置和旁白。需要独立影片时再看下方生成器。
 2. **定范围**。确认时间线、画幅、帧率、起帧 S、结束帧 E 和轨道，使用相对时间线起点的半开区间 [S,E)。叠加时不改原始人声、转场和总时长。新增片头导致总时长改变时，按 `resolve-captions` 重算时间线和字幕。标志开场与分段导航见[包装检查](references/render.md#标志片头与分段导航)。只制作素材时无需连接 Resolve。
@@ -16,7 +18,7 @@ metadata:
 
 ## 可选的本地 MOV 生成器
 
-`chapters` 按时间映射生成全画幅透明分段导航，随播放位置高亮。`flow` 流程图和 `card` 说明页在阅读中段全屏不透明，仅在首尾淡入淡出。`lower` 姓名条只覆盖局部，其余区域始终透明。
+`chapters` 按时间映射生成全画幅透明分段导航，随播放位置高亮。`flow` 流程图和 `card` 说明页在阅读中段全屏不透明，仅在首尾淡入淡出。`lower` 姓名条只覆盖局部，其余区域始终透明。录制公开演示时用虚构文案、合成素材与 `--public-summary`。该参数仅精简成功时的 JSON，画面、报错和命令行仍需另查。
 
 从本技能目录执行。需要 Python 3.9+、Pillow 10+、可在 PATH 中调用的 FFmpeg 和 ffprobe。缺依赖时优先使用已有的 MCP 能力，不自动安装。传入的中文字体须由用户或运行环境提供。
 

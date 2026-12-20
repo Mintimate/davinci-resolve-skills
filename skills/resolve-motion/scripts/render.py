@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw frame-accurate, transparent Resolve overlays. No network or live edits."""
+"""Draw frame-accurate Resolve animations. No network or live edits."""
 import argparse
 from fractions import Fraction
 from functools import lru_cache
@@ -10,7 +10,10 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ModuleNotFoundError:
+    sys.exit("render needs Pillow 10+ in this Python environment")
 
 INK = (9, 23, 39)
 PANEL = (17, 41, 62)
@@ -64,12 +67,15 @@ def chapter_options(p, a):
 def options():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path, help="new .mov file in an existing directory")
-    p.add_argument("--style", choices=["lower", "card", "flow", "chapters"], default="card")
+    p.add_argument("--style", choices=["lower", "card", "flow", "chapters", "intro", "outro"], default="card")
+    p.add_argument("--accent", help="intro/outro accent color, six hex digits")
+    p.add_argument("--logo", type=Path, help="intro/outro local PNG mark")
+    p.add_argument("--transparent", action="store_true", help="intro/outro overlay for a separate background")
     p.add_argument("--mapping", type=Path, help="frame mapping from resolve-captions, chapters only")
     p.add_argument("--title")
-    p.add_argument("--subtitle", help="lower third only")
-    p.add_argument("--item", action="append", help="repeat for each row or node")
-    p.add_argument("--cue", action="append", type=int, help="local reveal frame per item")
+    p.add_argument("--subtitle", help="second line for lower, intro or outro")
+    p.add_argument("--item", action="append", help="repeat per row, node or outro button")
+    p.add_argument("--cue", action="append", type=int, help="local reveal or impact frame, repeat per event")
     p.add_argument("--font", help="font file with all required glyphs")
     p.add_argument("--size", default="1280x720")
     p.add_argument("--fps", type=rate)
@@ -78,6 +84,8 @@ def options():
     p.add_argument("--start", type=int, help="placement offset in timeline frames")
     p.add_argument("--track", type=int, help="target video track, V1 = 1")
     p.add_argument("--timeline", help="name of the verified working timeline")
+    p.add_argument("--public-summary", action="store_true",
+                   help="omit paths, placement requests and timeline identifiers from the JSON report")
     a = p.parse_args()
     a.output = a.output.expanduser().absolute()
     if a.output.suffix.lower() != ".mov" or not a.output.parent.is_dir():
@@ -90,14 +98,17 @@ def options():
         p.error("use --size WIDTHxHEIGHT")
     if min(a.width, a.height) < 180 or a.width % 2 or a.height % 2:
         p.error("use even dimensions with both sides at least 180 pixels")
+    a.bookend = a.style in ("intro", "outro")
+    if not a.bookend and (a.logo or a.accent is not None or a.transparent):
+        p.error("--logo, --accent and --transparent are for intro/outro only")
     if a.style == "chapters":
         chapter_options(p, a)
     elif a.mapping:
         p.error("--mapping is for chapters only")
-    if a.frames is None:
-        a.frames = 150
     if a.fps is None:
         a.fps = Fraction(30)
+    if a.frames is None:
+        a.frames = round(5 * a.fps) if a.bookend else 150
     if a.frames < 20 or a.fps <= 0:
         p.error("need at least 20 frames and a positive frame rate")
     if (a.start is None) != (a.track is None):
@@ -107,6 +118,10 @@ def options():
     if a.start is not None and (a.start < 0 or a.track < 1):
         p.error("need a nonnegative start and a positive video track")
     a.ramp = min(max(3, round(.4 * float(a.fps))), a.frames // 5)
+    if a.bookend:
+        import skeleton
+        skeleton.configure(a)
+        return a
     if a.style == "chapters":
         if any(not s.strip() or not s.isprintable() for s in a.item):
             p.error("expected short single-line labels")
@@ -156,6 +171,9 @@ def choose_font(a):
 
 def painter(a):
     """Compose using a 1280 x 720 design area and a bottom-safe lower third."""
+    if a.bookend:
+        import skeleton
+        return skeleton.painter(a, choose_font(a) if a.title or a.item else None)
     family = choose_font(a)
     scale = min(a.width / 1280, a.height / 720)
     left = (a.width - 1280 * scale) / 2
@@ -274,8 +292,11 @@ def verify(path, a):
         "ffmpeg", "-v", "error", "-xerror", "-nostdin", "-i", str(path), "-an",
         "-vf", "alphaextract,scale=64:36:flags=area,format=gray", "-f", "rawvideo", "-"])
     step = 64 * 36
-    if (len(mask) != a.frames * step or max(mask[:step]) > 3 or max(mask[-step:]) > 3
-            or min(max(mask[n*step:(n+1)*step]) for n in range(a.ramp, a.frames-a.ramp)) < 200):
+    if a.bookend and not a.transparent:
+        if len(mask) != a.frames * step or min(mask) < 250:
+            raise ValueError("expected an opaque full-frame animation")
+    elif (len(mask) != a.frames * step or max(mask[:step]) > 3 or max(mask[-step:]) > 3
+          or min(max(mask[n*step:(n+1)*step]) for n in range(a.ramp, a.frames-a.ramp)) < 200):
         raise ValueError("invalid alpha or frame count")
     return v["pix_fmt"]
 
@@ -304,7 +325,12 @@ def main():
 
     summary = {"output": str(a.output), "size": [a.width, a.height], "fps": str(a.fps),
                "frames": a.frames, "pixel_format": fmt, "alpha": "straight"}
-    if a.start is not None:
+    if a.bookend:
+        summary.update(style=a.style, background="transparent" if a.transparent else "opaque",
+                       events=a.events, review_frames=a.review)
+    if a.public_summary:
+        del summary["output"]
+    elif a.start is not None:
         n, fps = a.frames, a.fps
         summary["append_clips"] = {"clips": [{
             "media": "video", "source": str(a.output), "track": a.track, "in_seconds": 0,
@@ -319,7 +345,9 @@ def main():
         summary["check_bounds"] = (
             "Adjacent frames are review points only. Drop positions at or beyond "
             "the timeline length before calling timeline_frames.")
-        if a.style == "chapters":
+        if a.bookend:
+            marks.update(a.review)
+        elif a.style == "chapters":
             marks.update(f for c in a.cue for f in (c-1, c, c+1) if 0 <= f < n)
         else:
             marks.update(c + a.ramp for c in a.cue)
