@@ -13,9 +13,13 @@ assert(p and t and t:GetName()==q.timeline and p:GetName()==q.project,"WRONG_CON
 local base=t:GetStartFrame()
 local report={project_id=p:GetUniqueId(),timeline_id=t:GetUniqueId(),fps=t:GetSetting("timelineFrameRate"),
               kind=q.kind,written=false}
+local function observed(fn,kind)
+    local ok,value=pcall(fn)
+    if ok and type(value)==kind then return value end
+end
 local function number(fn)
-    local ok,n=pcall(fn)
-    if ok and type(n)=="number" then return n end
+    local value=observed(fn,"number")
+    if value and value>=0 and value<math.huge then return value end
 end
 if q.kind=="title" or q.kind=="generator" then
     for _,kind in ipairs({"video","audio","subtitle"}) do
@@ -43,6 +47,7 @@ if q.kind=="title" or q.kind=="generator" then
     report.start=added:GetStart()-base
     report.frames=added:GetDuration()
     report.clip_id=added:GetUniqueId()
+    report.name=observed(function()return added:GetName()end,"string")
     report.comps=number(function()return added:GetFusionCompCount()end)
     return report
 end
@@ -58,6 +63,8 @@ if q.kind=="transition" then
     report.overlaps=0
     report.cut=q.frame
     report.timeline_frames=t:GetEndFrame()-base
+    report.track_enabled=t:GetIsTrackEnabled("video",q.track)
+    report.track_locked=observed(function()return t:GetIsTrackLocked("video",q.track)end,"boolean")
     report.nearby={}
     for track=1,t:GetTrackCount("video") do
         if t:GetIsTrackEnabled("video",track) then
@@ -65,8 +72,7 @@ if q.kind=="transition" then
                 local s,e=item:GetStart()-base,item:GetEnd()-base
                 if s<=q.frame+q.frames and e>=q.frame-q.frames then
                     local row={track=track,start=s,finish=e}
-                    local ok,enabled=pcall(function() return item:GetClipEnabled() end)
-                    if ok and type(enabled)=="boolean" then row.enabled=enabled end
+                    row.enabled=observed(function()return item:GetClipEnabled()end,"boolean")
                     if #report.nearby<48 then table.insert(report.nearby,row)
                     else report.truncated=true end
                 end
@@ -79,14 +85,31 @@ if q.kind=="transition" then
         if item:GetStart()<target and item:GetEnd()>target then report.overlaps=report.overlaps+1 end
     end
     report.status="CHECK_CUT"
-    if not left or not right then return report end
+    if not left or not right or report.overlaps>0 then return report end
+    report.left_id=observed(function()return left:GetUniqueId()end,"string")
+    report.right_id=observed(function()return right:GetUniqueId()end,"string")
+    report.left_enabled=observed(function()return left:GetClipEnabled()end,"boolean")
+    report.right_enabled=observed(function()return right:GetClipEnabled()end,"boolean")
+    if report.left_id and report.left_id==report.right_id then return report end
+    report.status="CHECK_TRACK"
+    if not report.track_enabled or report.track_locked or
+       report.left_enabled==false or report.right_enabled==false then return report end
     report.left_tail=number(function()return left:GetRightOffset()end)
     report.right_head=number(function()return right:GetLeftOffset()end)
     report.required_each=math.ceil(q.frames/2)
-    report.status="CHECK_TRIM_AND_RATE"
-    if report.left_tail and report.right_head and
-       math.min(report.left_tail,report.right_head)<report.required_each then
+    report.left_frames=target-left:GetStart()
+    report.right_frames=right:GetEnd()-target
+    if (report.left_tail and report.left_tail<report.required_each) or
+       (report.right_head and report.right_head<report.required_each) then
         report.status="POSSIBLE_SHORT_HANDLES"
+    elseif math.min(report.left_frames,report.right_frames)<report.required_each then
+        report.status="CHECK_CLIP_LENGTH"
+    elseif not report.left_tail or not report.right_head then
+        report.status="UNKNOWN_HANDLES"
+    elseif report.track_locked~=false or not report.left_enabled or not report.right_enabled then
+        report.status="CHECK_TRACK"
+    else
+        report.status="CHECK_TRIM_AND_RATE"
     end
     return report
 end

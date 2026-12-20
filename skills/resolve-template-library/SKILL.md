@@ -1,53 +1,45 @@
 ---
 name: resolve-template-library
-description: 查找并复用 DaVinci Resolve 和 Vicco 等第三方模板文件。区分花字与贴纸，检查章节卡转场落点、时长和花字对词。扫描本机 .drfx、.zip、.setting 和宏，按名字、分类或包名检索，区分标题、发生器、转场、效果和 Fusion 素材，检查剪点余量，在空时间线试插。要改已有控件时转到 resolve-fusion-templates。
+description: 在达芬奇效果库查找并使用已安装的动态背景、标题花字、彩虹等视频转场和片段效果。检索 Vicco 等第三方 .drfx、.zip、.setting 与宏，区分生成器、贴纸和标题，核对相邻 A/B、剪点余量与原声落点。在副本试用并验图，改公开参数时衔接 resolve-fusion-templates。
 metadata:
   author: Mintimate
 ---
 
 # 通用模板库
 
-先判断用户要找模板、试用模板，还是修改时间线上已有实例。已有实例可直接检查控件。只问库里有什么时只做第 1 步。
+模板包、路径、工程标识、预览图和探针原始回执留在本地。对外示例只保留虚构名称、相对帧和必要的操作步骤。
 
-## 先选任务
+**只问有哪些**，查到后停在第 1 步。**只要求试用**，在获准的试验时间线验图后停下。**要求应用**，选定一款就继续做到副本出画。**已经落轨只需改参数**，直接用 `resolve-fusion-templates` 探查实例。
 
-- **有 .drfx 或 .setting，要复用花字**　用[文件复用](references/reuse.md)里的 `catalog.py --inspect` 比较候选。`probe_caption` 提示单一文案。主副标题常返回 `inspect_controls`，按多个入口核实后可以试插。先确认 `kind`，生成器也可能带文字。已有实例直接交给 `resolve-fusion-templates`。需要单独文件时用 `variant.py` 另存。
-- **转场偏早、做两秒转场、花字对不上原声**　先用[画面与原声对齐](references/cue.md)里的 `cue.py` 检查帧区间，再查剪点与余量。同一 MediaIn 接两次不能形成双镜头切换。
+## 1　确认分类和名称
 
-## 1　找候选
+先在剪辑页效果库选分类，再搜关键词、看预览，记下完整显示名。只有 MCP 时查工具列表是否支持模板检索。`scan_folder` 查的是媒体。也可在本技能目录运行下面一条只读命令，替换虚构关键词。
 
-有界面权限时，直接在剪辑页的效果库按类型和名称查找，核对完整显示名、分类和预览。同名时用包名与预览区分。已确认唯一目标就进入第 2 步。只有 MCP 时先查是否提供模板检索接口。`scan_folder` 只列媒体，不能用来断言模板不存在。缺少检索能力时用已知的模板名或请用户提供效果库截图。
+| 用户说 | 效果库 | 本机检索示例 |
+|---|---|---|
+| 动态背景 | 生成器 / Generators | `python3 scripts/catalog.py --kind generator --query "星幕"` |
+| 彩虹类转场 | 视频转场 / Video Transitions | `python3 scripts/catalog.py --kind transition --query "彩虹"` |
+| 可改字的花字 | 标题 / Titles | `python3 scripts/catalog.py --kind title --query "纸笺" --inspect` |
 
-### 可选的批量检索
+- **有包或文件**　按[文件复用](references/reuse.md)加 `--root`，核对分类、包和公开输入。仅在本机读取可信文件，不安装或执行模板附带脚本。
+- **empty**　换用库中实际语言再搜，例如单独搜 `Rainbow`。多个空格分词要全部命中。检查[搜索范围](references/catalog.md)，未扫到文件仍可从效果库使用。
+- **choose**　分类名和包名也能命中。用户要某类风格且允许代选，按预览选一款符合要求的继续。用户点名时按完整名称、分类和预览消歧，仍无法区分才请用户选择。
+- **single**　必要时用 `python3 scripts/catalog.py --id LOCAL_ID` 复查，沿用相同根目录。插入用已核实的显示名，不能用文件 ID、包名或分类名。没有预览能力时可用用户明确提供的已安装名称做受控试插，再核对实际对象。
 
-已有 Python 3 时，可在本技能目录运行以下只读命令。不启动 Resolve。以下三种状态只适用于脚本。
+## 2　确认工作副本
 
-```sh
-python3 scripts/catalog.py --summary
-python3 scripts/catalog.py --kind transition --query "圆形"
-python3 scripts/catalog.py --root "Templates" --kind title --exact "示例标题"
-```
+使用 Resolve Pilot 时先调 `resolve_pilot_status({})`。用 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":1})` 逐轨核对项目、时间线、帧率、总长、轨道锁和目标区间。写入前备份并确认工作副本。需要新副本时，确认名字空闲，调用 `manage_timelines({"action":"duplicate","name":"Cut","new_name":"Cut_work"})`，再用 `manage_timelines({"action":"open","name":"Cut_work"})` 打开并重读。记录改前画面。
 
-不指定路径时检查常用目录。指定 `--root` 后只查指定项，可重复。对照本机的[搜索规则与边界](references/catalog.md)。
+## 3　只走匹配的一行
 
-- `empty` 时先核对模板路径、本地化名称和筛选条件，再查效果库。不能推断用户没装。
-- `choose` 时用分类、包名和效果库预览消歧。若仍不清楚，只请用户在最相关的几项中选。
-- `single` 时用 `python3 scripts/catalog.py --id LOCAL_ID` 复查一项，沿用相同根目录参数。这个 ID 只供本地检索，不是 Resolve 里的媒体、工具或控件 ID。
-
-## 2　核对可用性
-
-调用 `resolve_pilot_status({})`，确认有可用通道，再用 `get_resolve_state({})` 核对项目与时间线。模板文件存在、效果库能预览、工程里能正常出画是三个独立结论。核对字体、插件、媒体和版本依赖。未获授权不安装模板包或改工程。
-
-## 3　按类型只走一个分支
-
-| 检索结果 | 下一步 |
+| 类型 | 实际操作 |
 |---|---|
-| title / generator | 核实效果库显示名。按[试插和剪点检查](references/operation.md)只在空白试验时间线上试插。要在正片上直接改字，走 `resolve-fusion-templates` 的 `references/native.md` |
-| transition | 确认切点、两侧素材余量、现有转场和对齐方式。在剪辑页对准剪点应用 |
-| effect | 确认目标片段和效果实例，在检查器核对参数 |
-| fusion / macro / composition | 在 Fusion 页从模板或宏入口加载到独立合成，核对输入输出连线 |
+| generator / title | [试放一个实例](references/operation.md)。有界面直接拖到副本空轨。仅 MCP 时在独立空时间线试插，再用 `resolve-fusion-templates` 的 `references/native.md` 放到副本。动态背景放在透明标题下方 |
+| transition | [在真实 A/B 剪点应用转场](references/operation.md)。先检查同轨相邻镜头和两侧余量。章节卡退场、花字对词先看[画面与原声对齐](references/cue.md) |
+| effect | [片段效果](references/operation.md)，选择对应片段上的效果实例 |
+| fusion / macro / composition | 在独立 Fusion 合成加载可信模板或宏，核对连线 |
 | 其他或 unknown | 读[类型分流](references/catalog.md)，不猜插入方法 |
 
 ## 4　验收
 
-改现有控件用 `resolve-fusion-templates`，需要写键时用 `resolve-fusion-recipes`。修改仅限已确认的工作副本。用 `timeline_frames` 验证前一帧、入场、中间、退场及后一帧。报告实际插入的对象、是否仍可编辑、改了哪些值、未核实的依赖。未执行时只报告候选或准备好的请求。
+回到工作副本，用 `timeline_frames` 对比同一组帧，检查边界、动作、字幕和前后镜头。没有出图能力时在界面播放核实。报告实际模板名、轨道和区间、能否直接编辑、可见结果。只生成了请求、只在来源时间线试插或缺少图像证据时，说清已到哪一步及还缺哪项能力。超时先核对现场，勿重复写入。

@@ -69,7 +69,8 @@ local function captionPin(reg,a)
     if not group(reg) or a.INPID_InputControl~="TextEditControl" then return false end
     local label=string.lower(a.INPS_Name or "")
     local names={["文本"]=true,["样式文本"]=true,["标题"]=true,["文字"]=true,
-                 ["花字"]=true,text=true,["styled text"]=true,title=true,caption=true}
+                 ["花字"]=true,text=true,["styled text"]=true,title=true,caption=true,
+                 ["主标题"]=true,["副标题"]=true,["main title"]=true,subtitle=true}
     return names[label] and (a.INPS_ID:match("^Input%d+$") or
            a.INPS_ID=="StyledText" or a.INPS_ID=="Text")
 end
@@ -121,7 +122,8 @@ if q.tool then
             assert(not target, "AMBIGUOUS_INPUT")
             target, kind, attr = pin, a.INPS_DataType, a
         elseif id and not q.input and
-            (not q.filter or string.find(string.lower(id),string.lower(q.filter),1,true)) then
+            (not q.filter or string.find(string.lower(id),string.lower(q.filter),1,true)
+             or string.find(string.lower(a.INPS_Name or ""),string.lower(q.filter),1,true)) then
             rows[#rows+1] = {id=id, label=a.INPS_Name, type=a.INPS_DataType}
         end
     end
@@ -135,7 +137,7 @@ if not q.input then
     return result
 end
 assert(target, "NO_INPUT")
-result.id, result.type, result.driver = q.input, kind, state(target)
+result.id, result.label, result.type, result.driver = q.input, attr.INPS_Name, kind, state(target)
 local function finite(n)
     return type(n)=="number" and n==n and math.abs(n)<math.huge
 end

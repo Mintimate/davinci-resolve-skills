@@ -38,7 +38,7 @@ local q = {project="Demo", timeline="Cut_work", track=2, start=120, tool="Captio
 {"project":"Demo","timeline":"Cut_work","track":2,"start":120,"tool":"Caption","filter":"text"}
 ```
 
-`filter` 搜索输入 ID，去掉能列出整页所有类型。在画面和检查器上对号。UI 名称、节点类型和输入 ID 往往不同。原生 Text+ 常见类型 `TextPlus`，文字 ID 常为 `StyledText`。组或宏可能只发布了自定义名称。宏下的文字可能由主控驱动；此时选主控，别同时改里面的 Text+。可展开的组可在 Fusion 节点图中检查内部连接。对封装宏，只用公开控件。脚本仅遍历合成公开返回的节点，不猜递归接口、不解包模板。
+`filter` 匹配输入 ID 或显示标签。比如检查器叫“字号”，可用 `"filter":"字号"` 找到 `Input8` 这样的公开 ID。无匹配时去掉筛选逐页查。核对 `label`、`type` 与画面，再用该行 `id` 读取。原生 Text+ 常见类型为 `TextPlus`，文字 ID 常为 `StyledText`。宏下的文字可能由主控驱动，此时只选主控。对封装宏只用公开控件。脚本仅遍历合成公开返回的节点，不猜递归接口、不解包模板。
 
 **3. 只查这一项。**
 

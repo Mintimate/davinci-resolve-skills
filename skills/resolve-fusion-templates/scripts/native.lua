@@ -71,9 +71,20 @@ local function atTarget()
     return match
 end
 local item=atTarget()
+-- The same work-timeline samples can be inspected before and after placement.
+local pictures={positions={},layout="grid",width=400}
+local first,span=q.start,duration-1
+local previous
+for _,f in ipairs({first-1,first,first+math.floor(span/8),first+math.floor(span/2),
+                   first+math.floor(7*span/8),first+span,first+duration}) do
+    if f>=0 and f<last-base and f~=previous then
+        table.insert(pictures.positions,{frame=f})
+        previous=f
+    end
+end
 if not verify then
     assert(not q.apply and not item,"OCCUPIED")
-    return {status="PLACE",request=q,append_clips={timeline=q.timeline,clips={{
+    return {status="PLACE",request=q,timeline_frames=pictures,append_clips={timeline=q.timeline,clips={{
         media_pool_id=q.pool_id,media="video",track=q.track,record_seconds=q.start/fps,
         in_seconds=0,duration_seconds=duration/fps}}}}
 end
@@ -83,7 +94,7 @@ local function native(x)
 end
 local function report(x)
     return {status="NATIVE",name=x:GetName(),clip_id=x:GetUniqueId(),track=q.track,
-            start=q.start,duration=duration,comps=x:GetFusionCompCount()}
+            start=q.start,duration=duration,comps=x:GetFusionCompCount(),timeline_frames=pictures}
 end
 if native(item) and q.apply~=true then return report(item) end
 local pool=assert(item:GetMediaPoolItem(),"NOT_A_NEST")

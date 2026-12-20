@@ -26,6 +26,8 @@ def main():
         cli.error("specify --frames for a centered transition")
     if args.track < 1 or (args.fps is not None and (not math.isfinite(args.fps) or args.fps <= 0)):
         cli.error("invalid track or rate")
+    if args.kind in ("transition", "effect") and args.name is not None:
+        cli.error("this probe is read-only and cannot select or apply a named transition or effect")
     if args.insert_into_empty:
         if args.kind not in ("title", "generator") or not all(
                 (args.name, args.project_id, args.timeline_id, args.fps)):

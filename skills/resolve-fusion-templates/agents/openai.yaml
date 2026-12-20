@@ -1,4 +1,4 @@
 interface:
   display_name: "Fusion 内部模板与关键帧"
-  short_description: "分轨放置可直接编辑的原生标题与生成器，改多行文字并核对中文字体"
+  short_description: "分轨放置可编辑的原生标题与动态背景，修改公开参数并核对中文字体"
   default_prompt: "用 $resolve-fusion-templates 检查第二个同名标题的文字控件，确认没有动画驱动之后再修改副本。"

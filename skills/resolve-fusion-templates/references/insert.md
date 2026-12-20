@@ -18,36 +18,26 @@
 
 | 类型 | 放置和修改方式 |
 |---|---|
-| 字幕条、标题、发生器 | 将选中的模板拖至空闲上层轨并对齐入点，拖动两端设时长。打开检查器修改公开参数。全屏发生器会覆盖下层。 |
+| 字幕条、标题、发生器 | 将选中的模板拖至副本空轨并对齐入点，拖动两端设时长。打开检查器修改公开参数。全屏动态背景放在透明标题下，核实允许遮住更低的轨道。 |
 | Fusion Effect | 把效果加到工作副本的目标片段，在检查器的效果页找到对应效果实例。支持 `GetEffects` 与 `GetFusionComp` 的版本还可按当前脚本说明从效果实例取得合成。 |
-| 转场 | 拖到两镜头的剪点，核对两侧可用余量及对齐方式；选中转场，检查器调时长和公开参数。支持时可从右键打开 Fusion 页。 |
+| 转场 | 按下方步骤检查真实相邻镜头、可用余量及对齐方式。在剪辑页应用到剪点。 |
 | 已有模板 | 先选时间线实例并查看检查器。需要输入 ID 时读 [控件探查](controls.md)。媒体池里已经渲染好的透明片不含原 Fusion 节点。 |
 
-`run_lua` 可检查运行版本已暴露的能力。以下只读调用中，`video` 特效列表不等于标题目录。有的版本还支持在转场对象上查询 `TransitionType`、`TransitionDuration`、`TransitionAlignment` 等属性。只使用当前版本文档列出的属性，优先在实例检查器中调整。
+### 彩虹类转场
 
-```lua
-local ok, entries = pcall(function() return resolve:GetEffectsList("video") end)
-if not ok or type(entries) ~= "table" then return {available=false} end
-local total, names = 0, {}
-for key, value in pairs(entries) do
-    if key ~= "__flags" then
-        total = total + 1
-        local label = type(value) == "string" and value or (type(key) == "string" and key)
-        if label and #names < 12 then names[#names+1] = label end
-    end
-end
-return {available=true, total=total, sample=names}
-```
+1. 在视频转场中搜索“彩虹”或“Rainbow”，核实具体预览和完整显示名。检查副本中同一启用轨上的真实相邻 A、B，确保无空隙、已有转场或上层遮挡。用 `timeline_frames` 看切前和切后。
+2. 例如 30 fps、相对帧 240 居中 1 秒，范围为 `[225,255)`。两段各要容纳 15 帧，另需 A 尾和 B 头各 15 帧素材余量。变速或混合帧率时在修剪界面复核。余量不够不自动修剪。可用 `resolve-template-library` 的 `prepare.py transition` 做只读检查。
+3. 拖到副本剪点中心，选中实例在检查器核对名称、居中和 30 帧。复查 224、225、239、240、254、255 帧及最大遮挡处，确认从 A 切到 B，原声、总长和前后剪点未变。只具备 MCP 时，仅使用本机明确支持这款转场的接口。无此能力时说明待执行的界面操作。片段列表可能跳过转场，不要按相邻片段索引猜转场对象。
 
 ### 仅 MCP 时的原生试插
 
-原生 `InsertFusionTitleIntoTimeline` 可能切开 V1 并推移其余剪辑。方法不接受指定轨道和时长。只在获准新建且确认空白的试验时间线测试。先记录原工作副本名。示例让 `append_clips` 建一个空时间线；如已存在不复用。
+原生标题和生成器插入可能切开 V1 并推移其余剪辑。方法不接受指定轨道和时长。只在获准新建且确认空白的试验时间线测试。先记录原工作副本名。示例让 `append_clips` 建一个空时间线；如已存在不复用。
 
 ```json
 {"new_timeline":"Title_scratch","clips":[],"new_timeline_fps":30}
 ```
 
-重读状态确认名称与帧率。在剪辑页把播放头放在开头。将模板名替换成已查到的准确名称，作为 `run_lua.code` 发送。检查返回对象和时间线实际变化，返回空也要先回读，避免重复插入。
+重读状态确认名称与帧率。在剪辑页把播放头放在开头。把 kind 填成 `title` 或 `generator`，exact 填为已核实的效果库显示名。字符串先按 Lua 转义，把完整代码作为 `run_lua.code` 发送。检查返回对象和时间线实际变化，返回空也要先回读，避免重复插入。
 
 ```lua
 local p, t = rp.project(), rp.timeline()
@@ -63,17 +53,22 @@ for _, k in ipairs({"video","audio","subtitle"}) do
     end
 end
 assert(t:GetCurrentTimecode() == t:GetStartTimecode(), "GO_TO_START")
-local exact = ""
+assert(t:GetTrackCount("video")>=1 and t:GetIsTrackEnabled("video",1)
+       and t:GetIsTrackLocked("video",1)==false, "CHECK_V1")
+local kind, exact = "", ""
 assert(exact ~= "", "VERIFY_TEMPLATE_NAME")
-local clip = t:InsertFusionTitleIntoTimeline(exact)
+local clip
+if kind=="title" then clip=t:InsertFusionTitleIntoTimeline(exact)
+elseif kind=="generator" then clip=t:InsertFusionGeneratorIntoTimeline(exact)
+else error("CHECK_FUSION_TEMPLATE_TYPE") end
 assert(clip, "CHECK_TRACKS_BEFORE_RETRY")
-return {name=clip:GetName(),start=clip:GetStart()-t:GetStartFrame(),
+return {name=clip:GetName(),clip_id=clip:GetUniqueId(),start=clip:GetStart()-t:GetStartFrame(),
         duration=clip:GetDuration(),comps=clip:GetFusionCompCount()}
 ```
 
-若目标是普通标题、Fusion 发生器、空 Fusion 合成，分别确认可用 `InsertTitleIntoTimeline(name)`、`InsertFusionGeneratorIntoTimeline(name)`、`InsertFusionCompositionIntoTimeline()`。不要挨个尝试。转场不能用标题插入法。部分版本提供 `TimelineItem.AddTransition`，必须以安装版本的签名、适用转场及有效余量为依据。Resolve Pilot 的片段列表可能跳过转场，不能把相邻片段索引当转场索引。
+这里只支持 Fusion 标题和 Fusion 生成器。普通标题、非 Fusion 生成器、转场和空合成应另查对应入口，不逐一试插。
 
-只有 MCP 时先用[原生分轨放置](native.md)。旧版缺少分解能力且用户接受复合片段时，可走[复合片段路线](compound.md)。有界面时，试插成功后从试验时间线复制该片段，切回工作副本，在已确认的空闲上层轨粘贴并核对落点。若无 UI 也无能保留模板实例的工具，报告仅完成试插。若用户接受烘焙结果，可将标题单独导出为带 Alpha 的影片，回到工作副本通过 `append_clips` 放上层。检查透明通道和上下层内容。若用户要求原生可编辑，保留试插对象，不把烘焙稿当替代品。
+仅 MCP 时用[原生分轨放置](native.md)从 B 继续。旧版缺少分解能力且用户接受复合片段时，可走[复合片段路线](compound.md)。有界面时，试插成功后从试验时间线复制该片段，切回工作副本，在已确认的空闲上层轨粘贴并核对落点。若无 UI 也无能保留模板实例的工具，报告仅完成试插。若用户接受烘焙结果，可将标题单独导出为带 Alpha 的影片，回到工作副本通过 `append_clips` 放上层。检查透明通道和上下层内容。若用户要求原生可编辑，保留试插对象，不把烘焙稿当替代品。
 
 ## 做成自己的模板
 

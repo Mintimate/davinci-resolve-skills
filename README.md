@@ -89,12 +89,24 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 
 如果已将仓库下载或解压到项目下的 `davinci-resolve-skills/`，可将命令中的 GitHub 地址替换为 `./davinci-resolve-skills`。安装后可用 `npx skills list` 检查结果，并新开会话使其生效。更新前建议先备份对同名技能的本地修改。
 
+## 让模型制作骨架屏片头和片尾
+
+先从[骨架屏小样](skills/resolve-motion/references/skeleton.md)开始。匿名模式用占位线、抽象图形和自绘按钮，离线生成两段无声 MOV。下面这段可以直接交给模型。
+
+```text
+读 START.md，用 resolve-motion 做两段各 4 秒的匿名小样，24 fps，640×360。
+片头从骨架屏推进，三层依次落位。片尾拉回，点赞、投币、收藏分别在第 31、50、71 帧点亮。
+片尾要叠在动态背景上。只生成素材并检查落点、透明区域和首尾帧，不改工程。
+用 --public-summary，输出放在仓库外。不要使用真实账号、截图或项目素材。
+```
+
 ## Fusion 花字和转场怎么用
 
 模板相关的三个技能可以一起安装。已有仓库时直接打开对应步骤。下列任务都可以作为发给模型的第一句话。
 
 | 想做的事 | 可以直接交给模型的任务 |
 |---|---|
+| [套用动态背景和转场](skills/resolve-template-library/references/operation.md) | 用 `$resolve-template-library` 在效果库核实动态背景和一个彩虹类转场。在工作副本把背景放到透明骨架层下方，检查实际剪点与两侧余量，再把转场放在剪点上。回读并验图。 |
 | [复用包里的花字](skills/resolve-template-library/references/reuse.md) | 用 `$resolve-template-library` 检查我给的 .drfx，找能换字的气泡和短标题，跳过装饰贴纸，先别安装。 |
 | [原生标题和生成器分轨](skills/resolve-fusion-templates/references/native.md) | 用 `$resolve-fusion-templates` 在副本上把笔刷标题和图表生成器放在两个上层轨。主副标题和标签都要能在检查器直接改，验图检查中文和人脸遮挡。 |
 | [保留逐字动画](skills/resolve-fusion-templates/references/first-title.md) | 用 `$resolve-fusion-templates` 在独立试验时间线试一条，把文案换成“灵感从哪来？”，看换字前后同样的六帧。 |
@@ -114,7 +126,7 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 | 查找本机内置、第三方或共享的标题/转场/效果模板 | [resolve-template-library](skills/resolve-template-library/SKILL.md) | 模板分类、同名候选、公开控件线索与剪点余量 |
 | 修改已有 Fusion 模板/宏实例的文字、数值或位置 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | 合成名、节点与输入 ID、修改前旧值与写入后回读 |
 | 制作原生逐字出现、滑入停留与渐变等 Fusion 动画 | [resolve-fusion-recipes](skills/resolve-fusion-recipes/SKILL.md) | 按实际帧率生成的关键帧参数与对应验图帧号 |
-| 生成姓名条、逐条说明页、流程图和分段导航条等透明动效 | [resolve-motion](skills/resolve-motion/SKILL.md) | 带 Alpha 的 MOV 文件、逐帧抽查与 MCP 放置参数 |
+| 生成骨架屏片头、三连片尾、姓名条、说明页、流程图和分段导航 | [resolve-motion](skills/resolve-motion/SKILL.md) | MOV 文件、动作落点与抽查帧，可选透明背景和 MCP 放置参数 |
 | 加标志片头、修订 SRT、按帧同步章节 | [resolve-captions](skills/resolve-captions/SKILL.md) | 时间映射、修订字幕、章节数据与可选的前插时间线 |
 | 匹配不同机位的曝光、白平衡与肤色 | [resolve-color](skills/resolve-color/SKILL.md) | 参考帧、单镜头试调、相邻剪点与导出对照 |
 | 调整人声与配乐平衡，同时保护响指等短促音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | LUFS、真峰值、音效位置、独立试听版与混音对比 |
