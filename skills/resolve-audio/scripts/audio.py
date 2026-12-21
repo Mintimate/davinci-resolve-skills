@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Inspect one audio stream, compare two versions, or create a separate gentle voice pass."""
+"""Measure, audition, compare or gently process local audio without replacing originals."""
 import argparse
 from array import array
+import hashlib
 import json
 import math
 from pathlib import Path
 import re
 import subprocess
 import sys
+import wave
 
 RATE = 48000
 
@@ -108,10 +110,45 @@ def compare(args):
     return result
 
 
-def enhance(args):
-    file, out, idx = args.source, args.output, args.stream
+def check_output(out):
     if out.suffix.lower() != ".wav" or out.exists() or out.is_symlink():
         raise ValueError("Choose an unused .wav output. No files were replaced.")
+
+
+def preview(args):
+    """Extract a short listening copy on the same decoded time base as --cue."""
+    out = args.output
+    check_output(out)
+    if (not math.isfinite(args.start) or args.start < 0
+            or not math.isfinite(args.seconds) or args.seconds <= 0):
+        raise ValueError("Use a finite non-negative start and a positive duration.")
+    info = stream_info(args.source, args.stream)
+    rate, channels = info["sample_rate"], info["channels"]
+    if channels not in (1, 2):
+        raise ValueError("Choose a mono or stereo stream for listening.")
+    start, length = round(args.start * rate), round(args.seconds * rate)
+    if length < 1:
+        raise ValueError("Select at least one sample.")
+    # Sample offsets also work for streams whose first timestamp is not zero.
+    trim = f"atrim=start_sample={start}:end_sample={start + length},asetpts=N/SR/TB"
+    pcm, _ = run(ff(args.source, args.stream) + [
+        "-xerror", "-af", trim, "-c:a", "pcm_s16le", "-f", "s16le", "-"])
+    frames = len(pcm) // (channels * 2)
+    if not frames:
+        raise ValueError("No audio in the selected range.")
+    fingerprint = hashlib.sha256(f"{rate}:{channels}:".encode())
+    fingerprint.update(pcm)
+    with out.open("xb") as target, wave.open(target, "wb") as wav:
+        wav.setparams((channels, 2, rate, frames, "NONE", ""))
+        wav.writeframes(pcm)
+    return dict(preview_id=fingerprint.hexdigest()[:16], stream=args.stream,
+                start_s=start / rate, duration_s=frames / rate, truncated=frames < length,
+                sample_rate=rate, channels=channels)
+
+
+def enhance(args):
+    file, out, idx = args.source, args.output, args.stream
+    check_output(out)
     info = stream_info(file, idx)
     if info["channels"] not in (1, 2):
         raise ValueError("Preview expects a mono or stereo dialogue stem.")
@@ -139,15 +176,19 @@ def enhance(args):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     subs = cli.add_subparsers(dest="command", required=True)
-    for name in ("measure", "compare", "enhance"):
+    for name in ("measure", "compare", "enhance", "preview"):
         p = subs.add_parser(name)
         p.add_argument("source", type=Path)
         p.add_argument("--stream", type=int, default=0, help="Zero-based audio stream")
-        p.add_argument("--cue", type=float, help="Event seconds from decoded audio start")
+        if name == "preview":
+            p.add_argument("--start", type=float, default=0, help="Seconds from decoded audio start")
+            p.add_argument("--seconds", type=float, default=8, help="Listening duration (default 8)")
+        else:
+            p.add_argument("--cue", type=float, help="Event seconds from decoded audio start")
         if name == "compare":
             p.add_argument("after", type=Path)
             p.add_argument("--after-stream", type=int, default=0)
-        if name == "enhance":
+        if name in ("enhance", "preview"):
             p.add_argument("output", type=Path, help="New WAV file only")
     args = cli.parse_args()
     try:
@@ -155,9 +196,9 @@ def main():
         if args.command == "compare":
             args.after = args.after.resolve()
             result = compare(args)
-        elif args.command == "enhance":
+        elif args.command in ("enhance", "preview"):
             args.output = args.output.absolute()
-            result = enhance(args)
+            result = preview(args) if args.command == "preview" else enhance(args)
         else:
             result = measure(args.source, args.stream, args.cue)
         print(json.dumps(result, allow_nan=False))

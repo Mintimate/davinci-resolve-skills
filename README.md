@@ -129,7 +129,7 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 | 生成骨架屏片头、三连片尾、姓名条、说明页、流程图和分段导航 | [resolve-motion](skills/resolve-motion/SKILL.md) | MOV 文件、动作落点与抽查帧，可选透明背景和 MCP 放置参数 |
 | 加标志片头、修订 SRT、按帧同步章节 | [resolve-captions](skills/resolve-captions/SKILL.md) | 时间映射、修订字幕、章节数据与可选的前插时间线 |
 | 匹配不同机位的曝光、白平衡与肤色 | [resolve-color](skills/resolve-color/SKILL.md) | 参考帧、单镜头试调、相邻剪点与导出对照 |
-| 调整人声与配乐平衡，同时保护响指等短促音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | LUFS、真峰值、音效位置、独立试听版与混音对比 |
+| 调整人声与配乐平衡，同时保护响指等短促音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | LUFS、真峰值、音效位置、[分段试听和多版对比](skills/resolve-audio/references/listen.md#短样与多版对比) |
 | 排查画面卡顿、拖影、局部偏色或噪点问题 | [resolve-qc](skills/resolve-qc/SKILL.md) | 时间戳异常与画面运动候选分列及逐帧复核结论 |
 | 试渲片段、整片渲染，校验音轨保留与章节信息 | [resolve-delivery](skills/resolve-delivery/SKILL.md) | 指定渲染任务状态、编码参数、完整解码与音视频流校验 |
 

@@ -47,6 +47,56 @@ class AudioTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         return json.loads(p.stdout)
 
+    def test_preview_defaults_to_eight_seconds_and_keeps_stereo(self):
+        self.signal(channels=2, frames=RATE * 10)
+        original = self.source.read_bytes()
+        report = self.cli("preview", self.source, self.out, "--start", ".25")
+        self.assertEqual(report["duration_s"], 8)
+        self.assertFalse(report["truncated"])
+        self.assertEqual(report["start_s"], .25)
+        with wave.open(str(self.source)) as src, wave.open(str(self.out)) as clip:
+            self.assertEqual((clip.getnchannels(), clip.getframerate()), (2, RATE))
+            src.setpos(RATE // 4)
+            self.assertEqual(clip.readframes(RATE * 10), src.readframes(RATE * 8))
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_preview_uses_selected_stream_and_decoded_start(self):
+        self.signal()
+        media = self.root / "streams.mkv"
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+            "anullsrc=r=44100:cl=mono:d=2", "-itsoffset", "0.75", "-i", str(self.source),
+            "-map", "0:a", "-map", "1:a", "-c:a", "pcm_s16le", str(media)
+        ], check=True)
+        a = self.cli("preview", media, self.out, "--stream", "1", "--start", ".4", "--seconds", ".2")
+        b = self.cli("preview", self.source, self.root / "voice.wav", "--start", ".4", "--seconds", ".2")
+        self.assertEqual(a["stream"], 1)
+        self.assertEqual(a["preview_id"], b["preview_id"])
+        c = self.cli("preview", media, self.root / "silence.wav")
+        self.assertEqual(c["sample_rate"], 44100)
+
+    def test_preview_identifies_repeats_and_reports_short_tail(self):
+        self.signal()
+        a = self.cli("preview", self.source, self.out, "--start", ".5")
+        self.assertTrue(a["truncated"])
+        self.assertEqual(a["duration_s"], .5)
+        b = self.cli("preview", self.source, self.root / "b.wav", "--start", ".5", "--seconds", ".5")
+        self.assertFalse(b["truncated"])
+        self.assertEqual(a["preview_id"], b["preview_id"])
+        c = self.cli("preview", self.source, self.root / "c.wav", "--seconds", ".5")
+        self.assertNotEqual(a["preview_id"], c["preview_id"])
+        self.assertNotIn(str(self.root), json.dumps(a))
+
+    def test_preview_rejects_invalid_ranges_stream_and_overwrite(self):
+        self.signal()
+        for key, value in [("--start", "-1"), ("--start", "1"), ("--seconds", "0"),
+                           ("--seconds", "nan"), ("--seconds", "inf"), ("--stream", "1")]:
+            self.cli("preview", self.source, self.out, key, value, error=True)
+            self.assertFalse(self.out.exists())
+        self.out.write_bytes(b"keep")
+        self.cli("preview", self.source, self.out, error=True)
+        self.assertEqual(self.out.read_bytes(), b"keep")
+
     def test_preserves_snap_but_processes_rest(self):
         self.signal(channels=2)
         original = self.source.read_bytes()
