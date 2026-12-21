@@ -21,3 +21,13 @@ python3 scripts/verify.py final.mp4 --same-video render.mp4 --same-audio render.
 - `--decode` 读到文件末尾。平均帧率通过不代表每帧间距正确。检查寻址和局部停顿时可使用 `resolve-qc`。
 - 无硬字幕成片先检查字幕轨是否被烧录，再核对每种 SRT 的语言、编码、条数、时长和边界。没改时间线仍应抽查第一句、最后一句和长停顿。给外挂字幕使用与 MP4 相同的主名。
 - 保存 DRT，确认依赖的源文件、字体、插件和新生成的图层仍可访问。不要把临时目录当长期媒体库。只交付授权的文件，用户没要求发布时停在本地。
+
+## 本地检查
+
+在技能目录运行，示例为 10 秒、60 fps、有声音的 UHD。按实际要求替换。只用 Python 标准库、FFmpeg 和 ffprobe。
+
+```sh
+python3 scripts/verify.py output.mp4 --size 3840x2160 --fps 60 --frames 600 --audio --decode
+```
+
+查看 `checks`。任一检查失败时命令返回非零。只有 `ok=true` 且所需检查项齐全才算通过。无条件运行时是 `info_only`，退出码为 0 但 `ok=null`，不可报告通过。分数帧率传实际值如 `30000/1001`。脚本不上传、不改写文件。
