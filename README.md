@@ -44,12 +44,20 @@
 
 ## 前置条件：连接达芬奇 MCP
 
-本仓库只提供给 AI 看的剪辑手册和可选脚本，**本身不包含 MCP 连接插件**，也不会改动你的账号或网络配置。想让 AI 直接操作达芬奇，请先在 AI 客户端里装好达芬奇 MCP：
+推荐搭配 **[Mintimate/davinci-resolve-mcp-free](https://github.com/Mintimate/davinci-resolve-mcp-free)** 的 `main` 分支。它提供 `resolve-pilot` 服务，支持中文控制台、原生 Fusion 模板放置和节点检查。下面的技能安装命令只安装技能，MCP 服务需另行配置。
 
-- **达芬奇免费版用户（推荐）**：免费版关闭了官方外部脚本接口，推荐使用开源的 **[davinci-resolve-mcp-free](https://github.com/emircbngl/davinci-resolve-mcp-free)**（提供 `resolve-pilot` 工具集，支持免费版连接、Lua 桥接和界面操作）。
-- **Studio 版或其他 MCP**：如果你已经装了 Studio 版内置或其他达芬奇 MCP，也可以直接搭配本仓库使用，AI 会按你客户端里实际可用的工具参数来调用。
+**首次安装 MCP** 时，按[从源码安装本分支](https://github.com/Mintimate/davinci-resolve-mcp-free#install-this-fork)准备 Python 3.11+、FFmpeg 和 ffprobe。以下是 macOS 示例，在存放代码的目录运行一次。
 
-> 小提示：要改工程时，请先打开 DaVinci Resolve 并切到目标项目；如果只是做剪辑规划、调字幕时间、听配音短样或压缩已有视频，离线就能直接跑，不用开达芬奇。
+```sh
+git clone --branch main https://github.com/Mintimate/davinci-resolve-mcp-free.git
+cd davinci-resolve-mcp-free
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[ui]"
+```
+
+将客户端的 `resolve-pilot` 启动命令指向检出目录中 `.venv/bin/resolve-pilot` 的**绝对路径**，保留默认 `full` 工具集。Windows 使用 `.venv\Scripts\resolve-pilot.exe`。其他平台、转录依赖和[各客户端配置示例](https://github.com/Mintimate/davinci-resolve-mcp-free#connecting-your-agent)见 MCP 仓库。
+
+**已经安装过 MCP** 时，先做[连接自检](#mcp-连接自检)。PyPI 同名包和我们的分支可能显示相同版本号。使用其他 MCP 或 Studio 接口也可以，按实际工具列表和参数选择路径。只做剪辑规划、听短样或压缩文件时可离线操作。
 
 ## 快速开始
 
@@ -163,11 +171,11 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 
 ## MCP 连接自检
 
-第一次连达芬奇时，建议先发一句**只查不改**的指令做个体检，确认连通后再正式剪辑：
+1. 在客户端确认 `resolve_pilot_status` 和 `get_resolve_state` 可见。若要用本分支的完整功能，再查 `inspect_fusion`、`insert_fusion_template` 和 `reset_console`。缺工具时核对启动路径和 `RESOLVE_PILOT_TOOLSET`，重启 MCP 服务后刷新工具列表。
+2. 打开目标工程。在 macOS 免费版 21.1.2 及以上，先让 AI 调用 `resolve_pilot_status({})`。`channel="console"` 时，直接用 `get_resolve_state({})` 回读项目名。仅看到项目管理器时，先进入工程。
+3. 需要验证控制台时调用 `setup_bridge({"action":"start"})`。中文版入口是「工作区 → 控制台」。`console_ready=true` 且 `bridge_running=false` 表示控制台已应答。我们在 Mac App Store 免费版 **21.2.2.9** 上只读核实了版本、中文项目名和空时间线列表。更多情况见[连接排错](skills/resolve-session/references/connect.md)。
 
-1. 先看看 AI 客户端的工具列表里有没有 `resolve_pilot_status` 和 `get_resolve_state`（有些客户端会带前缀，保留即可）。如果找不到，说明 MCP 服务还没成功启动或未启用。
-2. 如果要改 Fusion 花字或做动画，顺便确认 `run_lua`、`add_title`、`keyframe_fusion`、`timeline_frames` 这些工具是否在线。没有 Lua 桥接也没关系，可以按参考文档在达芬奇检查器里手动对照。
-3. 文档里出现的 `tool_name({...})` 是让 AI 调用 MCP 工具的写法，**不是让你粘贴到终端运行的命令**。如果当前是手动模式（`manual`），AI 会给你一段 Lua 脚本，需要你在达芬奇里执行后把结果发回给它。
+以上调用由 AI 通过 MCP 执行。`manual` 返回的 Lua 需要另外执行并核实结果。
 
 **两条可以直接复制的“只读体检”指令**（如果不安装技能，把 `$技能名` 换成对应的 `SKILL.md` 路径）：
 
@@ -182,6 +190,6 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 
 ## 常见问题与注意事项
 
-- **没装 Python 也能用吗？** 可以。查找、剪辑、改字、试渲等常规操作直接走 MCP 就能完成；只有批量扫描本机模板包、生成透明 MOV 动效、截音频短样/瞬态保护试听和严格成片校验时，才需要 Python / FFmpeg / Pillow 等本地工具，详情见 [辅助脚本与维护](DEVELOPMENT.md)。
+- **技能还需要单独安装 Python 吗？** 如果宿主已连接可用的 MCP，常规调用无需再装辅助脚本依赖。自行部署推荐的 MCP 需要 Python 3.11+。批量扫描、制作透明动效或严格验收的额外依赖见 [辅助脚本与维护](DEVELOPMENT.md)。
 - **长视频剪着剪着容易触发上下文压缩怎么办？** 推荐按阶段拆开对话（比如「粗剪」→「花字动效」→「音频/调色」→「审片交付」），每个阶段结束让 AI 按 [交接卡](skills/resolve-session/references/state.md) 总结当前副本名、时间区间和待核项，新开对话贴进去接着做即可。
 - **素材与隐私边界**：模板文件、字体、视频素材和插件均需自行准备；加密、缺依赖或只注册在界面的模板有时需要在达芬奇检查器中手动微调。请不要把真实工程素材、访问令牌或带本机私有路径的日志提交到公开仓库。

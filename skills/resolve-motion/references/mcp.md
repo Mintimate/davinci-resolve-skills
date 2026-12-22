@@ -10,6 +10,10 @@
 
 ## 任选一条路径
 
+### 竖屏素材铺模糊底
+
+需要独立背景文件时，可用 `create_blurred_background({"path":"SOURCE_VIDEO","output_path":"NEW_BACKGROUND_MP4","width":1920,"height":1080,"blur":20})`。替换为实际绝对路径与目标偶数画幅。新文件用 `.mp4` 生成无声视频，或用 `.png` 取单帧。`status=running` 时按原参数续查。确认输出画幅和时长后，按需在副本中放到主体下方，保持源入点和时长一致。不要重复铺原声。
+
 ### 简单数字
 
 给 `make_overlay` 传如下参数。例子展示从零到示例读数的计数器。展示真实数据前核对原值。

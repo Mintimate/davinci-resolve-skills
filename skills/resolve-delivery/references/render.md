@@ -20,7 +20,13 @@
 {"target_dir":"OUTPUT_DIR","custom_name":"full_01","format":"mp4","codec":"H264","width":3840,"height":2160,"export_audio":true,"start":false}
 ```
 
-省略 `preset` 以保留当前设置。加载预设、换编码或硬件编码器可能重置画幅、关键帧和色彩设置。短试后确认。工具缺少帧率或 GOP 字段时不要杜撰参数，改在交付页设置并抽检真实输出。导出分辨率、素材原生分辨率、平均码率和可随机解码的间距各自独立。
+在 [Mintimate 的 resolve-pilot](https://github.com/Mintimate/davinci-resolve-mcp-free) 中，省略 `preset` 会加载 `H.264 Master`。需沿用当前设置时，先确认客户端允许透传 `preset=null`，并省略不需要的覆盖字段。不能传空值时在交付页手动核对。加载预设、换编码或硬件编码器可能重置画幅、关键帧和色彩设置。短试后确认。工具缺少帧率或 GOP 字段时不要杜撰参数，改在交付页设置并抽检真实输出。导出分辨率、素材原生分辨率、平均码率和可随机解码的间距各自独立。
+
+## 核对队列和交付页
+
+`queue_render` 的 `settings` 描述已添加的任务。`reset` 描述提交后尝试把交付页尺寸和帧率设回时间线，并在可读取时恢复格式与编码。核对 `settings_ok`、`format_ok` 及警告。自定义导出尺寸可能需要手动恢复，不能据此认定先前所有选项都已还原。
+
+默认保留队列。只有明确要求立即启动并在成功后清理本次新任务、且客户端超时允许超过 630 秒时，才同时传 `start=true` 和 `cleanup_after_render=true`。核对 `render_status`、`job_deleted` 和输出文件。若未启动、渲染失败、取消或超时，先按任务 ID 查队列，保留其他任务，不重复提交。
 
 ## 启动一条已经存在的任务
 

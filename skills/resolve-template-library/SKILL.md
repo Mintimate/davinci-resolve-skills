@@ -34,7 +34,7 @@ metadata:
 
 | 类型 | 实际操作 |
 |---|---|
-| generator / title | [试放一个实例](references/operation.md)。有界面直接拖到副本空轨。仅 MCP 时在独立空时间线试插，再用 `resolve-fusion-templates` 的 `references/native.md` 放到副本。动态背景放在透明标题下方 |
+| generator / title | [试放一个实例](references/operation.md)。已核实显示名的 Fusion 模板优先用 `insert_fusion_template`，缺工具时用界面或独立试插。动态背景放在透明标题下方 |
 | transition | [在真实 A/B 剪点应用转场](references/operation.md)。先检查同轨相邻镜头和两侧余量。章节卡退场、花字对词先看[画面与原声对齐](references/cue.md) |
 | effect | [片段效果](references/operation.md)，选择对应片段上的效果实例 |
 | fusion / macro / composition | 在独立 Fusion 合成加载可信模板或宏，核对连线 |

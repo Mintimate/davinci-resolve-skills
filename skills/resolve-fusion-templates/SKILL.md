@@ -20,11 +20,12 @@ metadata:
 | 用户要什么 | 下一步 |
 |---|---|
 | 点名效果库里的模板 | 用 `resolve-template-library` 按分类、名称、包与预览确认。已知完整显示名就直接按下面的类型操作 |
-| 动态背景、标题花字、带文字的生成器 | [原生分轨放置](references/native.md)。背景用生成器，透明标题放在上面。有界面拖到副本空轨。仅 MCP 时先独立试插，再用 [native.py](scripts/native.py) 完成 `PLACE` → `CHECK_NEST` → `NATIVE` |
+| 动态背景、标题花字、带文字的生成器 | [原生分轨放置](references/native.md)。背景用生成器，透明标题放在上面。优先用 `insert_fusion_template`，缺工具时用界面或 [native.py](scripts/native.py) 分步放置 |
+| 只查已有标题或合成 | 用 [`inspect_fusion`](references/controls.md) 读取节点、公开控件与驱动。只查不改时到此为止 |
 | 已有模板换字、换字体 | 跳过试插。[换字第 2 步](references/first-title.md)用 `request.py` 加 `caption` 只读。核实 `CAPTION_READY` 的身份和旧值，再用 `result.request` 生成一次写入，核对 `READ_BACK`。多入口和字体看[改字与排版](references/native.md) |
 | 改公开字号、位置等静态参数 | [读控件、核对旧值、写一次](references/controls.md)。先查顶层组或宏，保留内部 Follower 和已有驱动 |
 | 彩虹等视频转场 | 走 `resolve-template-library` 的 `references/operation.md`，在同轨真实相邻 A/B 的剪点上应用。单独安装本技能时看[按类型放置](references/insert.md) |
-| 普通动画文字、片段效果或保存宏 | [模板入口](references/insert.md)。用户接受复合片段时可用 `add_title` 做通用文字 |
+| 普通动画文字、片段效果或保存宏 | [模板入口](references/insert.md)。用户接受复合片段时用 `add_title` 做通用文字，`duplicate_title` 复用已有标题 |
 | 让参数动起来 | [先做一条 Text+](references/first-title.md)，已有实例看[关键帧与时间坐标](references/keys.md)，需要配方时用 `resolve-fusion-recipes` |
 
 ## 3　回到副本验收

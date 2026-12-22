@@ -21,6 +21,14 @@
 - 工具返回文件内秒数。时间线中普通等速镜头的事件位置为「镜头相对时间线的起点 + 事件在源文件的秒数 − 源入点」。遇到变速、前导时间差或跨剪点，改用已对齐的分轨导出，逐帧对照。
 - 对响指、击掌、碰杯和按键，先在原录音里定位。保留动作前后余量，关掉会吃掉瞬态的门限或过重降噪。声音对、画面先被转场盖住时，优先修转场手柄和遮挡时机。
 
+## 独立音轨
+
+[Mintimate 的 resolve-pilot](https://github.com/Mintimate/davinci-resolve-mcp-free) 提供以下本地 FFmpeg 工具，按需要单独调用。将占位符替换为可访问的绝对路径，输出用未占用的 WAV 文件名。返回 `status=running` 时按原参数续查，不重复创建任务。
+
+1. `measure_loudness({"path":"VOICE_WAV"})` 读取第一条音频流的 `integrated_lufs`、`true_peak_dbfs` 和 `loudness_range_lu`。空值表示测不出。只检查时停在这里。
+2. `prepare_dialogue_audio({"path":"VOICE_WAV","output_path":"NEW_VOICE_WAV"})` 压缩并归一化整条人声。无法分离说话人或保护指定瞬态，先对比齿音、呼吸和响指。
+3. 仅当两条音轨起点已经对齐时，用 `prepare_music_audio({"path":"MUSIC_WAV","dialogue_path":"NEW_VOICE_WAV","output_path":"NEW_MUSIC_WAV","gain_db":-18})` 让配乐随人声压低。输出只有配乐。只调固定增益时省略 `dialogue_path`。需要一份合成试听稿时用下方 `mix_audio`。
+
 ## 短样与多版对比
 
 从技能目录运行，输出到未占用的 WAV。示例取第一条音频流第 12–20 秒，按实际台词调整各版起点。

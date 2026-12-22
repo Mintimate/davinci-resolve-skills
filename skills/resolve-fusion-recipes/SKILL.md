@@ -13,7 +13,7 @@ metadata:
 
 - 首次连接调用 `resolve_pilot_status({})`，检查本机是否有 `keyframe_fusion` 和 `timeline_frames`。手动通道须等操作者实际执行并取得结果。只要方案就停在生成参数。
 - 例中项目 Demo，原时间线 Cut，已验证的工作副本 Cut_work。使用 `get_resolve_state({"include_clips":true,"track_type":"video","track_index":2})` 确认当前项目、工作副本、帧率、目标轨、片段名、起点、长度与 0 起算索引。实际轨号替换示例中的 2。没有副本时先备份并复制，参见 `resolve-session`。
-- 确认片段直接暴露一个合成。读取节点实例名、注册类型和输入 ID、类型、旧值、现有驱动。可用 `resolve-fusion-templates` 的只读探查或 Fusion 检查器。已有关键帧、表达式、修改器、连接、共享实例或状态不明时，保留原动画。在副本增设独立节点后再探查，或转入检查器。
+- 确认片段直接暴露一个合成。读取节点实例名、注册类型和输入 ID、类型、旧值、现有驱动。优先用 `inspect_fusion` 核对 `clip_id`，按实际 `fusion_tool`、`input` 查询 `driver`，需要旧值时传 `include_values=true`。缺工具时用 `resolve-fusion-templates` 的只读探查或 Fusion 检查器。已有关键帧、表达式、修改器、连接、共享实例或状态不明时，保留原动画。在副本增设独立节点后再探查，或转入检查器。
 - 上述检查通过后，才对效果库中的 Fusion 标题实例或 Fusion Composition 写键。特效、转场、复合片段和普通视频先看[节点与对象分流](references/nodes.md)。
 
 ## 从零做一条弹跳花字

@@ -22,6 +22,8 @@ python3 scripts/audio.py measure voice.wav --cue 2.5
 
 ## 按目标处理
 
+有对应工具时，整体响度用 `measure_loudness`。要分别回填人声和配乐，用 [`prepare_dialogue_audio` 与 `prepare_music_audio`](references/listen.md#独立音轨)。需要保留短瞬态时先做局部试听。
+
 - **只改画面**　保留原音，跳过增强与归一化。用 `python3 scripts/audio.py compare before.mp4 after.mp4 --cue 2.5` 比较声道、起点、时长、瞬态与 `same_audio_payload`。示例 `--cue` 是已定位的事件秒数，无事件时省略。[数值解释](references/listen.md#读脚本结果)
 - **人声与响指**　仅对独立人声试 `python3 scripts/audio.py enhance voice.wav candidate.wav --cue 2.5`。生成独立 48 kHz 浮点 WAV，保护事件前后各 80 毫秒。原声满意则跳过。
 - **配乐**　按[混音示例](references/listen.md#选择听感)调用 `mix_audio` 生成试混文件，复查归一化后的短音效。多话筒先核对[声道与延迟](references/listen.md#多段访谈与延迟)。

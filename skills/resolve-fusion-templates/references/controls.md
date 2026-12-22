@@ -2,7 +2,21 @@
 
 只换文案优先走[自动探查](first-title.md)第 2 步。脚本只接受 TextPlus.StyledText 或组和宏上有明确文字标签的公开文本框。特殊标签和未识别的自定义控件用检查器。下方步骤适用于只读核对、显式选择或数值修改。
 
-## 调用约定
+## 先用 inspect_fusion 只读定位
+
+先从 `get_resolve_state` 核实目标轨、片段起帧与长度。同名标题按起帧排序，再取目标在全轨中的真实 `index`。下面假设 V2 的目标索引是 4，节点名和输入 ID 均按上一步返回替换。每行单独调用。
+
+```text
+inspect_fusion({"track":2,"index":4})
+inspect_fusion({"track":2,"index":4,"fusion_tool":"Caption"})
+inspect_fusion({"track":2,"index":4,"fusion_tool":"Caption","input":"StyledText","include_values":true})
+```
+
+- 多个合成按 `compositions` 中的 `comp_index`（从 1 起）选定并沿用。返回 `next_offset` 时传给下一次的 `offset`。每次确认 `clip_id` 未变。复合标题未暴露合成时，先核实内部时间线。
+- 先看组和宏公开的输入。`driver=static` 只说明未查到驱动，还要确认输入用途、旧值和授权。`expression`、`connected`、`keyed` 或 `unknown` 时保留原驱动。只查现状到此结束。
+- 缺少工具、需核实完整旧值或已获准修改时用下方路径。Lua 脚本按片内相对起帧定位，不能把 `index` 或 `start_frame` 的绝对帧直接填进 `start`。
+
+## Lua 调用约定
 
 先读 [fusion.lua](../scripts/fusion.lua)。直接调用 MCP 时，只替换文件首行的 `local q` 表。把完整 Lua 放进 `run_lua` 的 `code` 字段。每次根据上一步的返回添加必要字段。前 3 步省略 `apply`，保持只读。
 

@@ -2,7 +2,7 @@
 
 以下名称和数字均为演示。先核实效果库分类、完整显示名、工作副本和要修改的范围。相对帧从时间线首帧 0 算起，`[S,E)` 不含 E。
 
-**有界面**时可直接按对应小节操作。**用 MCP** 时，命令在本技能目录运行。只有 `prepare.py` 的完整输出交给 `run_lua`，检查外层结果和 `result.status`。`cue.py` 只算帧位。没有 Python 时可将下列一行加在 [probe.lua](../scripts/probe.lua) 正文之前，合并后作为 `run_lua.code`。每次只选一行，均为只读。
+**有界面**时可直接按对应小节操作。**使用下方备用脚本**时，命令在本技能目录运行。只有 `prepare.py` 的完整输出交给 `run_lua`，检查外层结果和 `result.status`。`cue.py` 只算帧位。没有 Python 时可将下列一行加在 [probe.lua](../scripts/probe.lua) 正文之前，合并后作为 `run_lua.code`。每次只选一行，均为只读。
 
 ```lua
 local q = {kind="generator", project="Demo", timeline="Sky_src", insert_into_empty=false}
@@ -16,7 +16,9 @@ local q = {kind="effect", project="Demo", timeline="Cut_work", track=2, frame=12
 
 **有界面**　在剪辑页从生成器把已核实的模板拖到副本 V2，吸附到入点，调整尾端。先做一条，选中时间线实例核对检查器与实际动画。标题从标题库拖到上方空轨。如果任务只要求试用，停在获准的试验时间线。
 
-**仅 MCP**　下列步骤只适用于已有准确名称的 Fusion 生成器或 Fusion 标题。上正片还要核实 `append_clips`、`run_lua` 与本机就地分解能力。普通生成器、OFX 与转场不走此插入方法。
+**专用工具**　确认副本有足够时长后，Resolve 21.2.1+ 可用 `insert_fusion_template({"kind":"generator","template_name":"星幕","track":2,"start_seconds":0,"duration_seconds":4})`。替换成已安装模板的准确显示名。标题用 `kind="title"`。检查 `ok`、`native`、落点和总长，再用返回的 `track`、`index` 调 `inspect_fusion` 对照 `clip_id`。超时或部分失败先查目标，保留残留的 `scratch_timeline`，不要重复插入。
+
+**缺少专用工具或需要独立试插**　下列步骤只适用于已有准确名称的 Fusion 生成器或 Fusion 标题。上正片还要核实 `append_clips`、`run_lua` 与本机就地分解能力。普通生成器、OFX 与转场不走此插入方法。
 
 1. 使用未占用的名字，调用 `append_clips({"new_timeline":"Sky_src","clips":[],"new_timeline_fps":30})`。核实新建的空时间线与副本同画幅、同帧率，在剪辑页把播放头放到首帧。原生插入可能切开 V1 并推移节目。
 2. 先运行第一行并发送请求。只有返回 `EMPTY`、项目和身份正确、V1 可写时，再把实测 ID、十进制帧率及准确名称代入第二行并执行一次。

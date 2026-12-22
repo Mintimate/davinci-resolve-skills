@@ -7,13 +7,13 @@ metadata:
 
 # 连接并保护剪辑现场
 
-只检查时不写工程。下面按宿主实际工具名逐步调用，替换示例名 Cut、Cut_work。
+推荐 [Mintimate/davinci-resolve-mcp-free](https://github.com/Mintimate/davinci-resolve-mcp-free) 的 `main` 分支。按宿主实际工具名和参数调用，缺少服务时看[安装与排错](references/connect.md)。只检查时不写工程。
 
 ## 只读起步
 
-1. 首次连接调 `resolve_pilot_status({})`，记录 `channel`、`resolve_running`。无同名工具只查相关 MCP 定义，不猜写法。
-2. `get_resolve_state({"include_clips":false,"include_markers":false})` 确认项目和 `current_timeline.name`。断连、只返回 Lua 或没有时间线时查[连接排错](references/connect.md)。
-3. `manage_timelines({"action":"list"})` 核实时间线实际画幅、帧率、起始帧与长度，勿套用项目默认值。仅定位目标轨时取该轨 `include_clips`。
+1. 首次连接调 `resolve_pilot_status({})`，记录 `resolve_version`、`resolve_running` 和 `channel`。macOS 免费版 21.1.2+ 可自动走 `console`，先提醒用户暂时别在控制台输入。文件桥未运行也能连接。
+2. 用 `get_resolve_state({"include_clips":false,"include_markers":false})` 回读 `project` 和 `current_timeline`。只有真实工程数据才算连通。只返回 Lua、超时或工程不符时按[连接排错](references/connect.md)处理。
+3. 有 `manage_timelines` 时用 `{"action":"list"}` 核实实际画幅、帧率、起始帧与长度。项目名正确且列表确认为空时，报告已连接、无时间线。只查连接到此为止。仅定位目标轨时取该轨 `include_clips`。
 4. 只有原片或已确认目标工程为空时用 `resolve-rough-cut`。可离线规划和生成 FCPXML。用 `manage_projects` 核实目标，获准后导入并检查画幅、源与帧率。无原时间线无需备份，不写无关工程。
 
 ## 修改已有时间线

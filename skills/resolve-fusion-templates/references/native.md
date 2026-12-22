@@ -5,10 +5,25 @@
 ## 先复现一种，再加另一种
 
 1. 在工作副本确定空闲轨。标题用标题库，动态背景、图表用生成器库。**背景应在透明标题下方**。例如 V2 放「星幕」、V3 放字，只有允许遮住 V1 的片头才用全屏不透明背景。若人物也要可见，核实人物层在背景上方且有透明区域或遮罩。片段效果和转场另走[分类处理](insert.md)。
-2. **有界面时**，从库里把模板直接拖到副本空轨，调起点和长度。需要两层才分两轨做。核对实际片段名、控件和出画。接着直接到下文“改字与排版”。
-3. **只有 Resolve Pilot 时**，先按下方步骤准备一条独立来源时间线。每个模板单独做。已有本次核实过的来源实例直接进入 B。原片、工作副本、来源时间线三者不同。先备份，保留用户示范，不在节目 V1 执行插入。
+2. **按目标选一种方法**。在已有节目区间内放置新实例，优先用下方专用工具。需要保留已经改过的来源实例时，直接走分步放置的 B，或在界面复制实例。仅要求试插时留在获准的试验时间线。
 
 ## 用 MCP 放置一个原生实例
+
+[Mintimate 的 resolve-pilot](https://github.com/Mintimate/davinci-resolve-mcp-free#native-fusion-templates) 在 Resolve 21.2.1+ 提供 `insert_fusion_template`。它使用已安装模板的默认值，自行处理临时时间线与就地分解。目标范围须完全落在现有剪辑内。空时间线试插用下方 A。
+
+例如，确认当前工作副本至少 5 秒，V3 的 [2,5) 秒已启用、未锁且空闲。将核实的效果库显示名交给 `insert_fusion_template`。
+
+```json
+{"kind":"title","template_name":"Text+","track":3,"start_seconds":2,"duration_seconds":3}
+```
+
+- 生成器用 `kind="generator"`。轨号从 2 开始。省略 `track` 时工具挑选可用上层轨，背景有明确层级时指定轨道。特效与转场不能用此工具。
+- 核对 `ok=true`、`native=true`、`track`、`start_frame` 和 `duration_frames`。将返回的 `track`、`index` 交给 [`inspect_fusion`](controls.md)，确认 `clip_id` 一致。改字前再核对公开入口和旧值。验图时检查首中尾、遮挡和总时长。
+- 超时、`check_before_retry` 或 `restore_failed` 时先核对当前时间线、目标区间和残留嵌套。保留返回的 `scratch_timeline`，它可能仍被引用。不要直接换方法再插一次。
+
+## 缺少专用工具时分步放置
+
+有界面时可将模板直接拖到副本空轨，调起点和长度，再检查实际片段与出画。只有 Lua 通道时按以下步骤做。
 
 原生放置方式曾在 Resolve 21.2.1 的编辑页实测。只有本技能时，试插改走[手工试插](insert.md)。先核对本机 `TimelineItem.DecomposeInPlace`、`run_lua` 和 `append_clips` 可用。缺少能力时走界面。以下命令在技能目录的共同上级运行。Python 读取 JSON 或命令行参数，输出完整的 `run_lua` 参数。只有实际调用 MCP 并取得结果才进入下一步。
 
