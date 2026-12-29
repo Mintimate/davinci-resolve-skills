@@ -14,7 +14,7 @@ def inspect(f):
     return json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
         "stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,nb_frames,start_time,"
-        "duration,sample_rate,channels,color_space,color_transfer,color_primaries:"
+        "duration,sample_rate,channels,color_space,color_transfer,color_primaries,bit_rate,profile:"
         "chapter=start_time,end_time:chapter_tags=title", "-of", "json", str(f)]))
 
 
@@ -46,6 +46,21 @@ def same_timing(a, b, tol):
     return len(a) == len(b)
 
 
+def measurements(video, audio, requested):
+    def end(stream):
+        return Fraction(stream["start_time"]) + Fraction(stream["duration"])
+
+    tails = []
+    for stream in audio:
+        try:
+            tails.append(round(float(end(stream) - end(video)) * 1000, 3))
+        except (KeyError, ValueError, ZeroDivisionError):
+            tails.append(None)
+    bitrate = video.get("bit_rate", "")
+    return dict(requested_kbps=requested, video_kbps=int(bitrate) / 1000 if bitrate.isdigit() else None,
+                audio_end_minus_video_ms=tails)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
@@ -54,6 +69,14 @@ def main():
     parser.add_argument("--frames", type=int)
     parser.add_argument("--chapters", type=int)
     parser.add_argument("--audio", action="store_true", help="Require at least one audio stream")
+    parser.add_argument("--codec", help="Expected ffprobe video codec, e.g. hevc")
+    parser.add_argument("--profile", help="Expected profile, e.g. Main 10")
+    parser.add_argument("--pix-fmt", help="Expected video pixel format")
+    parser.add_argument("--sample-rate", type=int, help="Expected Hz on every audio stream")
+    parser.add_argument("--subtitles", type=int, help="Embedded subtitle stream count")
+    parser.add_argument("--requested-kbps", type=int, help="Encoder request for comparison only")
+    parser.add_argument("--min-video-kbps", type=int, help="Explicit minimum measured video bitrate")
+    parser.add_argument("--sha256", help="Compare the entire file to a previous SHA-256 digest")
     parser.add_argument("--same-audio", type=Path, help="Compare all audio payloads and timing to this file")
     parser.add_argument("--same-video", type=Path, help="Compare encoded video packets after remux")
     parser.add_argument("--same-chapters", type=Path, help="Match titles and chapter edges")
@@ -72,6 +95,25 @@ def main():
     chapters = meta.get("chapters", [])
     checks = {}
     notes = []
+    metrics = measurements(v, aud, opt.requested_kbps)
+    for key, expected in (("codec_name", opt.codec), ("profile", opt.profile), ("pix_fmt", opt.pix_fmt)):
+        if expected is not None:
+            checks[key] = v.get(key) == expected
+    if opt.sample_rate is not None:
+        checks["sample_rate"] = bool(aud) and all(
+            x.get("sample_rate") == str(opt.sample_rate) for x in aud)
+    if opt.subtitles is not None:
+        checks["subtitle_count"] = len(tracks(meta, "subtitle")) == opt.subtitles
+    if opt.min_video_kbps is not None:
+        measured = metrics["video_kbps"]
+        checks["bitrate"] = measured is not None and measured >= opt.min_video_kbps
+    if opt.sha256 is not None:
+        import hashlib
+        digest = hashlib.sha256()
+        with f.open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+        checks["file_hash"] = digest.hexdigest() == opt.sha256.lower()
     if opt.size:
         checks["size"] = f'{v["width"]}x{v["height"]}' == opt.size.lower()
     if opt.fps is not None:
@@ -112,7 +154,7 @@ def main():
     if ok is None:
         notes.append("Inspection only. No acceptance checks were requested.")
     status = "info_only" if ok is None else ("passed" if ok else "failed")
-    print(json.dumps(dict(video=v, audio=aud, chapters=len(chapters), checks=checks,
+    print(json.dumps(dict(video=v, audio=aud, chapters=len(chapters), checks=checks, metrics=metrics,
                           ok=ok, status=status, notes=notes), indent=2))
     return 1 if ok is False else 0
 

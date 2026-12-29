@@ -35,6 +35,28 @@ class Delivery(unittest.TestCase):
             good = json.loads(subprocess.check_output(base+["--fps","30000/1001"]))
             self.assertEqual(good["status"],"passed")
 
+    def test_check_requested_and_measured_settings(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "test.mp4"
+            subprocess.run(FF + ["-f", "lavfi", "-i", "testsrc2=s=160x90:r=24:d=1",
+                                 "-c:v", "libx264", "-pix_fmt", "yuv420p", str(f)], check=True)
+            cmd = [sys.executable, str(SCRIPT), str(f), "--requested-kbps", "200000"]
+            info = json.loads(subprocess.check_output(cmd))
+            self.assertIsNone(info["ok"])
+            self.assertLess(info["metrics"]["video_kbps"], 200000)
+            digest = hashlib.sha256(f.read_bytes()).hexdigest()
+            good = json.loads(subprocess.check_output(cmd + ["--codec", "h264", "--pix-fmt", "yuv420p",
+                                       "--subtitles", "0", "--sha256", digest]))
+            self.assertTrue(good["ok"])
+            wrong = subprocess.run(cmd + ["--profile", "Main 10", "--sample-rate", "48000",
+                               "--sha256", "0"*64, "--min-video-kbps", "200000"], capture_output=True)
+            self.assertEqual(wrong.returncode, 1)
+            self.assertFalse(any(json.loads(wrong.stdout)["checks"].values()))
+        m = runpy.run_path(str(SCRIPT))["measurements"]
+        report = m({"start_time":"0","duration":"1"}, [{"start_time":"0","duration":"1.064"}], None)
+        self.assertEqual(report["audio_end_minus_video_ms"], [64.0])
+
     def test_check_and_remux(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)

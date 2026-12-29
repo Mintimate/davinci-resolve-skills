@@ -1,5 +1,15 @@
 # 成片与章节核验
 
+## 编码与直出
+
+```sh
+python3 scripts/verify.py output.mp4 --codec hevc --profile "Main 10" --pix-fmt yuv420p10le --sample-rate 48000 --subtitles 0 --requested-kbps 80000 --decode
+```
+
+`--requested-kbps` 只记录设置。实际平均视频码率见 `metrics.video_kbps`，仅在有明确下限时用 `--min-video-kbps`。静态录屏与高速动作可有很大差异。音轨结束时间差可能来自编码填充，需用参考音轨与口型另验同步。字幕流数为零也要检查有无烧录。
+
+直出同时保留完整任务范围、成功回执和导出时的 SHA-256，交付时可用 `--sha256` 比对。文件摘要只能证明两次核验之间文件相同，编码器标签无法单独证明整片一次导出。
+
 ## 保留已有章节
 
 仅当新旧时间线时长、编辑点和起点相同且章节仍然对应时沿用。若剪过时间，用实际标记重新生成章节。可按主机的 `export_chapters` 工具导出章节文字，先核对零点和顺序。文本清单与文件内可跳转章节是两份不同的产物。

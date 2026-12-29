@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class SkillPackages(unittest.TestCase):
     def test_skill_identity_and_interface(self):
         entries = list((ROOT/"skills").glob("*/SKILL.md"))
-        expected = {"rough-cut", "podcast", "captions", "color", "session", "edit", "template-library", "fusion-templates", "fusion-recipes",
+        expected = {"rough-cut", "archive", "tutorial", "conform", "podcast", "captions", "color", "session", "edit", "template-library", "fusion-templates", "fusion-recipes",
                     "motion", "audio", "qc", "delivery"}
         self.assertEqual({f.parent.name for f in entries}, {"resolve-" + n for n in expected})
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -30,6 +30,14 @@ class SkillPackages(unittest.TestCase):
                 ui = yaml.safe_load((file.parent/"agents/openai.yaml").read_text(encoding="utf-8"))["interface"]
                 self.assertIn("$"+title, ui["default_prompt"])
                 self.assertTrue(25 <= len(ui["short_description"]) <= 64)
+
+    def test_discovery_cost(self):
+        descriptions = [yaml.safe_load(f.read_text(encoding="utf-8").split("---", 2)[1])["description"]
+                        for f in (ROOT / "skills").glob("*/SKILL.md")]
+        self.assertLess(sum(map(len, descriptions)), 900)
+        sizes = [len(f.read_text(encoding="utf-8")) for f in (ROOT / "skills").glob("*/SKILL.md")]
+        self.assertLess(sum(sizes), 13_000)
+        self.assertLess(max(sizes), 1_200)
 
     def test_local_links_and_json(self):
         docs = list(ROOT.glob("*.md"))

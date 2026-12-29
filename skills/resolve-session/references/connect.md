@@ -4,7 +4,7 @@
 
 推荐 [Mintimate/davinci-resolve-mcp-free 的 main 分支](https://github.com/Mintimate/davinci-resolve-mcp-free#install-this-fork)。宿主已有服务时先查工具列表。只有用户要求安装或切换时，才按仓库说明从源码安装，并让客户端用该环境的 `resolve-pilot` 绝对路径启动。使用标准输入输出，无需开放网络端口。
 
-- 本分支的默认 `full` 工具集含 `reset_console`、`inspect_fusion` 和 `insert_fusion_template`。若只有精简工具，核对是否设置了 `RESOLVE_PILOT_TOOLSET=core`。若仍缺失，核对可执行文件实际来自哪个环境。仅看包名和版本号无法区分同名发行包与本分支。
+- 本分支的默认 `full` 工具集含 `reset_console`、`inspect_fusion` 和 `insert_fusion_template`。若只有精简工具，核对是否选择了 `core` 或 `timeline` 精简模式。若仍缺失，核对可执行文件实际来自哪个环境。仅看包名和版本号无法区分同名发行包与本分支。
 - 已有其他服务时按其工具定义调用。离线规划、转码和本地分析可直接继续。
 
 ## 连接与判定
@@ -26,6 +26,10 @@
 2. 若连接失败，先检查是否锁屏、停在项目管理器、存在弹窗或正在渲染。根据 `console.detail` 核对宿主的辅助功能权限。系统事件被拒绝时，可由操作者打开「工作区 → 控制台」并确认 Lua 提示符。已打开时不要重复点菜单。只关闭本轮打开的控制台。
 3. 控制台丢失窗口或回执时，本分支对可恢复的只读请求最多自动重试一次。仍无响应且已排除权限、忙碌和弹窗，可在允许重开窗口并清空输出时调用 `reset_console({})`。先保留必要日志。检查 `ok` 和 `language`，`cleared=false` 只表示未确认清空。重置后再次回读工程。
 4. 写操作超时先看目标轨、工程或渲染队列，核实是否已经生效。不要自动重发、确认未知弹窗或用重置来取消渲染。
+
+多轨先用 `inspect_timeline` 看汇总，详细清单按需保存到本地。支持按工具名查询的版本可用 `get_workflow_guide({"name":"queue_render"})` 只看相关用法。
+
+控制台返回 `execution=not_sent` 时先恢复连接。`unknown` 表示可能已执行，`failed` 也可能留下部分写入。按任务 ID、轨道或 `verify_timeline` 检查现场，再补缺失项。
 
 ## Lua 最小只读探针
 

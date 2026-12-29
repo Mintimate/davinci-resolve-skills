@@ -5,6 +5,7 @@
 ## 本地辅助脚本（可选）
 
 - 推荐 Python 3.10+。视频与音频脚本需要 FFmpeg 和 ffprobe。动画生成还需要 Pillow 10+ 及可显示目标字符的字体。中文字体由操作者提供。
+- 分段音频对照与入片核验脚本额外使用 NumPy，只回传摘要和少量异常点。
 - Lua 由 Resolve 或桥接通道执行。离线测试可选 Lua 5.1+ 或 LuaJIT。PyYAML 只用于仓库结构测试。
 - 推荐在虚拟环境安装开发依赖。示例采用虚构输入、无声动画和独立输出文件。高清生成前先跑小样。
 
@@ -36,7 +37,7 @@ README 使用 `assets/logo.png`。仓库只允许这张已检查的图片及其 
 npm exec --yes --package=skills@1.10.1 -- python3 tools/check_install.py
 ```
 
-如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用[使用说明](README.md)中的 GitHub 地址执行 `--list`，应当列出十三项。
+如果已有可信的 Skills CLI，也可运行 `python3 tools/check_install.py --cli skills`。正式公开后，先在未登录 GitHub 的环境中使用[使用说明](README.md)中的 GitHub 地址执行 `--list`，检查列出的技能是否与当前仓库一致。
 
 ## 验收与隐私
 

@@ -13,7 +13,7 @@
   <a href="#快速开始"><strong>快速开始</strong></a> ·
   <a href="#前置条件连接达芬奇-mcp"><strong>免费版 MCP 推荐</strong></a> ·
   <a href="#常见玩法复制就能用"><strong>常见玩法</strong></a> ·
-  <a href="#技能总览全部-13-个技能"><strong>技能总览</strong></a> ·
+  <a href="#技能总览全部-16-个技能"><strong>技能总览</strong></a> ·
   <a href="START.md"><strong>任务入口</strong></a> ·
   <a href="https://github.com/Mintimate/davinci-resolve-skills">GitHub 仓库</a>
 </p>
@@ -36,7 +36,7 @@
 - **达芬奇 MCP** 是 AI 的“手脚”，负责连上 DaVinci Resolve 并点击、读取、修改工程。
 - **本技能包** 是 AI 的“剪辑 SOP”，教它先看清现场再动手，减少乱改工程、覆盖原时间线或盲目猜参数的情况。
 
-全套按常见剪辑环节拆成了 **13 个独立技能**，主打几件实用原则：
+全套按常见剪辑环节拆成了 **16 个独立技能**，主打几件实用原则：
 
 - **先看再改，改前留底**：修改已有工程前先确认备份并建工作副本；每次改完都会回读状态并抽帧看画面，确认真生效了才算完。
 - **按需加载，不撑爆上下文**：每次只加载当前步骤对应的技能；听配音先截短样、看画面先看小拼图、长任务可用[交接卡](skills/resolve-session/references/state.md)分阶段换新对话。
@@ -59,6 +59,8 @@ python3 -m venv .venv
 
 **已经安装过 MCP** 时，先做[连接自检](#mcp-连接自检)。PyPI 同名包和我们的分支可能显示相同版本号。使用其他 MCP 或 Studio 接口也可以，按实际工具列表和参数选择路径。只做剪辑规划、听短样或压缩文件时可离线操作。
 
+本分支的批量剪辑、指定渲染任务与归档接口见 [MCP 教程工作流分支](https://github.com/Mintimate/davinci-resolve-mcp-free/tree/feat/tutorial-workflows)。如需这些功能，检出相应分支后再安装。技能也可直接从本地检出目录安装，避免默认分支版本不同。
+
 ## 快速开始
 
 ### 方式一：把仓库链接丢给 AI，项目级安装（推荐）
@@ -80,13 +82,13 @@ resolve-template-library、resolve-fusion-templates、resolve-fusion-recipes（�
 **如果你习惯自己敲命令**，在**项目根目录**执行以下等效命令即可（需要 Git 和带 `npx` 的 Node.js，全部仅作用于当前项目）：
 
 ```sh
-# 查看仓库里全部 13 个技能
+# 查看仓库里全部 16 个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --list
 
 # 只安装当前要用到的单个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-fusion-templates --agent codex -y
 
-# 为 Codex 在当前项目安装全部 13 个技能
+# 为 Codex 在当前项目安装全部 16 个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --agent codex -y
 
 # 为 CodeBuddy 和 Claude Code 安装模板/花字相关的 3 个技能
@@ -144,7 +146,18 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 | [从零给 Text+ 加弹跳入场/退场动画](skills/resolve-fusion-recipes/references/recipes.md) | 用 `$resolve-fusion-recipes` 在试验标题上做弹跳、停留、缩小退场，核对峰值帧和最后一帧，保留可编辑关键帧。 |
 | [排查章节转场时机和花字对词偏差](skills/resolve-template-library/references/cue.md) | 只读检查从章节卡回到人物的两秒转场。列出真正的剪点、叠加层和重复效果，再核对花字与原声的时间差。 |
 
-## 技能总览（全部 13 个技能）
+### 玩法 C：录屏教程与定稿配音
+
+可以直接交给助手这段任务。需要了解从预检到恢复验证的完整过程时，读[教程演练](examples/tutorial.md)。
+
+```text
+读 START.md。按定稿配音和 SRT 对齐操作录屏，给双行字幕和章节条留位置。
+先生成本地剪辑表，列出缺少的素材和需要回看的动作，暂不改工程。
+```
+
+新版 resolve-pilot 可选 `RESOLVE_PILOT_TOOLSET=timeline`，适合以现成素材组接和交付为主的任务。找模板、操作 Fusion 或转录原片时用完整工具集。长轨道先看汇总，按需取页。旧版缺少批量接口时，可独立使用各技能的离线脚本。
+
+## 技能总览（全部 16 个技能）
 
 不用一次全看，按你当下要做的事选一个就行：
 
@@ -152,6 +165,8 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 |---|---|---|
 | 访谈/播客选段、拆分上下集、挑预告金句 | [resolve-podcast](skills/resolve-podcast/SKILL.md) | 带原声时间依据的选段表、预告和画面建议 |
 | 从一堆零散原片开始粗剪、剔除重录、修变帧率 | [resolve-rough-cut](skills/resolve-rough-cut/SKILL.md) | 初剪清单、预览试片、FCPXML 及导入核对 |
+| 配音对版、按字幕锚点重排镜头和拟音 | [resolve-conform](skills/resolve-conform/SKILL.md) | 本地剪辑表、同步字幕与章节、回读差异 |
+| 教程剪辑、把讲解与录屏操作对齐 | [resolve-tutorial](skills/resolve-tutorial/SKILL.md) | 可读的操作指引、高亮位置与字幕避让 |
 | 确认免费版连没连上、中文界面排错、开改前做备份副本 | [resolve-session](skills/resolve-session/SKILL.md) | 当前项目/时间线真实规格、可用通道与安全工作副本 |
 | 补镜头、原位替换等长片段、修复转场提前穿帮 | [resolve-edit](skills/resolve-edit/SKILL.md) | 精确落点帧区间、媒体 ID、备选镜头与前后帧对照 |
 | 在内置或第三方包里找标题、转场、效果模板 | [resolve-template-library](skills/resolve-template-library/SKILL.md) | 模板类型、同名区分、能否改字及转场余量检查 |
@@ -163,6 +178,7 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 | 对比多版配音、平衡人声和 BGM、保护响指等短音效 | [resolve-audio](skills/resolve-audio/SKILL.md) | 响度（LUFS）与峰值数据、音效位置、[分段试听和多版对比](skills/resolve-audio/references/listen.md#短样与多版对比) |
 | 排查画面卡顿、鼠标跳帧、偏色或局部噪点 | [resolve-qc](skills/resolve-qc/SKILL.md) | 帧间隔异常与画面突变清单，以及逐帧复核结论 |
 | 试渲片段、整片导出、检查音画流和章节是否完整 | [resolve-delivery](skills/resolve-delivery/SKILL.md) | 渲染任务进度、编码规格、全片解码与音视频流校验 |
+| 归档、跨版本依赖检查 | [resolve-archive](skills/resolve-archive/SKILL.md) | DRP、DRT、恢复包与清理候选报告 |
 
 **更多实用文档与演练**
 

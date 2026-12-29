@@ -12,6 +12,8 @@
 
 ## 显示时间与变帧率
 
+用 `inspect_video.py` 看 `cadence_status`、`missing_pts`、`non_increasing_dts` 和 `step_histogram`。`irregular_steps` 统计偏离平均帧距的次数，不能直接当作丢帧数。包数、解码帧数与可独立寻址的位置分别核实。
+
 `step_histogram` 按频次列出前八种相邻显示时间戳差值，其余合计在 `other_intervals`。`dominant_step_ticks` 是最常见的正间隔，乘视频的 `time_base` 得秒数。以 1/30000 秒为单位时，1001、2002、4004 分别约为 33、67、133 毫秒。用平均帧率推算的间隔可能三者都不匹配。不要据此报告每帧都坏了，也不要推算丢了多少帧。
 
 - 时戳缺失、重复或间隔明显变化时，按 PTS 和源秒数检查口型及运动。只有单帧时数据不足。固定时基取整允许相邻的整数刻度。

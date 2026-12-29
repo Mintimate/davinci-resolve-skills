@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resolve 工程归档"
+  short_description: "核验达芬奇工程导出与媒体依赖，打包恢复文件并审查旧版清理候选"
+  default_prompt: "用 $resolve-archive 核对工程包、缺失媒体和跨版本引用，先生成清理报告，不删除任何文件。"
