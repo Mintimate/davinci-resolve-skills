@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#what-is-this"><strong>What is this</strong></a> ·
-  <a href="#skills-overview-all-16-skills"><strong>Skills overview</strong></a> ·
+  <a href="#skills-overview-all-17-skills"><strong>Skills overview</strong></a> ·
   <a href="#prerequisites-connect-davinci-resolve-mcp"><strong>Connect MCP</strong></a> ·
   <a href="#quick-start"><strong>Quick start</strong></a> ·
   <a href="#common-workflows-copy-and-use"><strong>Workflows</strong></a> ·
@@ -43,9 +43,9 @@ Every skill follows three principles:
 
 - **Look before you change; back up before you edit**: before touching an existing project, make a working copy; after every change, read the state back and check frames to confirm it actually took effect.
 - **Load only what you need**: each task loads just the skill it uses. Listen to short clips first, look at small contact sheets first, and keep context small. For long jobs, use the [handoff card](skills/resolve-session/references/state.md) to split work across fresh chats.
-- **Install per project**: skills are installed into the project folder and never change global settings. Everyday editing only needs the MCP; the bundled Python scripts are only used for bulk template searches, frame-accurate caption sync, transparent motion graphics, or strict final checks.
+- **Install per project**: skills are installed into the project folder and never change global settings. Everyday editing only needs the MCP; the bundled Python scripts are only used for bulk template searches, frame-accurate caption sync, transparent motion graphics, local Blender renders, or strict final checks.
 
-## Skills overview (all 16 skills)
+## Skills overview (all 17 skills)
 
 You don't need to remember all of them. Find what you want to do and call a skill by name with `$skill-name` in chat. If you're unsure which one fits, just describe the task, or let the AI read [START.md](START.md) and pick one.
 
@@ -73,6 +73,7 @@ You don't need to remember all of them. Find what you want to do and call a skil
 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | Change text, font size or position in existing Fusion templates on the timeline while keeping their animation | Target node and control names, old values, read-back and screenshot checks after writing |
 | [resolve-fusion-recipes](skills/resolve-fusion-recipes/SKILL.md) | Build Fusion title animations from scratch: character-by-character reveal, slide-in hold, bounce, fade | Keyframe values calculated for the current frame rate and a frame-sampling checklist |
 | [resolve-motion](skills/resolve-motion/SKILL.md) | Make skeleton-screen intros, like/subscribe outros, name tags, explainer cards, flowcharts, progress bars | Finished MOV files (with alpha), sampled frames and track placement parameters |
+| [resolve-blender](skills/resolve-blender/SKILL.md) | Render a Blender scene locally, review key poses and resume interrupted work | Verified PNG sequence, ProRes 4444 with alpha or 422 HQ, optional timeline placement |
 | [resolve-captions](skills/resolve-captions/SKILL.md) | Shift SRT captions as a whole and update chapter times after adding an intro or cutting a segment | A time-shift table, updated captions and chapters, optionally a new timeline |
 
 ### Sound and picture
@@ -100,6 +101,7 @@ A full project usually uses several skills in order. You can follow these sequen
 | Only change titles or add transitions | `resolve-template-library` → `resolve-fusion-templates` or `resolve-fusion-recipes` |
 | Edit a screen-recording tutorial | `resolve-session` → `resolve-tutorial` / `resolve-conform` → `resolve-captions` → `resolve-delivery` |
 | Make intro/outro motion graphics | `resolve-motion` → `resolve-edit` (place on a track) → `resolve-captions` (shift captions) |
+| Insert a 3D assembly shot | `resolve-blender` → `resolve-edit` / `resolve-conform` → `resolve-qc` |
 | Wrap up a project | `resolve-qc` → `resolve-delivery` → `resolve-archive` |
 
 **More docs and walkthroughs** (in Chinese)
@@ -130,7 +132,7 @@ Then, in your AI client's MCP configuration, set the `resolve-pilot` launch comm
 
 - Other MCP servers or the Studio API also work; the AI adapts to the tools and parameters actually available.
 - Editing plans, listening to short samples and compressing files all work offline without Resolve.
-- Bulk editing, specific render jobs and archive endpoints live on the [MCP tutorial workflow branch](https://github.com/Mintimate/davinci-resolve-mcp-free/tree/feat/tutorial-workflows); check out that branch before installing if you need them. Skills can also be installed from a local checkout so versions don't drift from the default branch.
+- The [Mintimate MCP main branch](https://github.com/Mintimate/davinci-resolve-mcp-free) includes bulk timeline assembly, per-job rendering and project exports. Check the connected tool list before use. Local Blender renders can run without either MCP service.
 
 ## Quick start
 
@@ -157,13 +159,13 @@ resolve-template-library、resolve-fusion-templates、resolve-fusion-recipes（�
 **Prefer the command line?** Run these in the **project root** for the same result (needs Git and Node.js with `npx`; affects the current project only):
 
 ```sh
-# List all 16 skills in the repo
+# List all 17 skills in the repo
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --list
 
 # Install a single skill
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-fusion-templates --agent codex -y
 
-# Install all 16 skills for Codex
+# Install all 17 skills for Codex
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --agent codex -y
 
 # Install the 3 template/title skills for CodeBuddy and Claude Code
@@ -254,6 +256,18 @@ Send this to the AI. For the full process from pre-check to recovery verificatio
 (Translation: "Read START.md. Align the screen recording with the final narration and SRT captions, leaving room for two-line subtitles and chapter bars. First produce a local edit list, list missing footage and actions I need to review, and don't modify the project for now.")
 
 > Tip: newer resolve-pilot versions accept `RESOLVE_PILOT_TOOLSET=timeline`, which suits tasks that mainly assemble existing footage and deliver. Use the full toolset when you need to find templates, work with Fusion or transcribe footage. For very long tracks, let the AI read a summary first and page through details. With older MCP versions that lack bulk endpoints, you can use each skill's bundled offline scripts on their own.
+
+### Workflow D · Render a Blender shot for Resolve
+
+Use a saved .blend file or start with the [editable spring switch](skills/resolve-blender/references/scene.md). The local helper uses Python and Blender. Creating the silent MOV also requires FFmpeg with `prores_ks` and ffprobe. A live Blender connection is optional.
+
+```text
+Use $resolve-blender to inspect the scene, then preview the first frame, contact pose and release.
+Render a transparent ProRes 4444 MOV at the scene frame rate. Check both light and dark backgrounds.
+Return placement parameters for V2 at frame 600. Leave the Resolve project unchanged.
+```
+
+See [resumable rendering](skills/resolve-blender/references/render.md) and [Resolve handoff](skills/resolve-blender/references/resolve.md).
 
 ## MCP connection check
 

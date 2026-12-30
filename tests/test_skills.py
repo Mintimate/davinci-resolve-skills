@@ -11,13 +11,16 @@ class SkillPackages(unittest.TestCase):
     def test_skill_identity_and_interface(self):
         entries = list((ROOT/"skills").glob("*/SKILL.md"))
         expected = {"rough-cut", "archive", "tutorial", "conform", "podcast", "captions", "color", "session", "edit", "template-library", "fusion-templates", "fusion-recipes",
-                    "motion", "audio", "qc", "delivery"}
+                    "motion", "blender", "audio", "qc", "delivery"}
         self.assertEqual({f.parent.name for f in entries}, {"resolve-" + n for n in expected})
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(f"全部 {len(entries)} 个技能", readme)
         for f in entries:
             self.assertIn(f"skills/{f.parent.name}/SKILL.md", readme)
+        english = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        self.assertIn(f"all {len(entries)} skills", english)
         for file in entries:
+            self.assertIn(f"skills/{file.parent.name}/SKILL.md", english)
             with self.subTest(skill=file.parent.name):
                 title = file.parent.name
                 header, body = file.read_text(encoding="utf-8").split("---\n", 2)[1:]
