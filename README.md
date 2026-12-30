@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#这是什么"><strong>这是什么</strong></a> ·
-  <a href="#技能总览全部-16-个技能"><strong>技能总览</strong></a> ·
+  <a href="#技能总览全部-17-个技能"><strong>技能总览</strong></a> ·
   <a href="#前置条件连接达芬奇-mcp"><strong>连接 MCP</strong></a> ·
   <a href="#快速开始"><strong>快速开始</strong></a> ·
   <a href="#常见玩法复制就能用"><strong>常见玩法</strong></a> ·
@@ -41,9 +41,9 @@
 
 - **先看再改，改前留底**：修改已有工程前，先建一份工作副本；改完后回读状态并抽帧看画面，确认真的生效才算完成。
 - **用到哪个加载哪个**：每次只加载当前任务需要的技能。听音频先截短样，看画面先看缩略拼图，尽量节省上下文。长任务可以用[交接卡](skills/resolve-session/references/state.md)分阶段换新对话。
-- **只装在当前项目**：技能安装在项目目录里，不改动全局配置。常规剪辑只需要 MCP；只有批量查模板、按帧对齐字幕、生成透明动效或严格验收成片时，才会用到附带的 Python 脚本。
+- **只装在当前项目**：技能安装在项目目录里，不改动全局配置。常规剪辑只需要 MCP；只有批量查模板、按帧对齐字幕、生成透明动效、调用 Blender 渲染或严格验收成片时，才会用到附带的 Python 脚本。
 
-## 技能总览（全部 16 个技能）
+## 技能总览（全部 17 个技能）
 
 不用全部记住。找到你要做的事，在对话里用 `$技能名` 点名即可。如果不确定该用哪个，直接描述需求，或者让 AI 先读 [START.md](START.md) 自己挑选。
 
@@ -71,6 +71,7 @@
 | [resolve-fusion-templates](skills/resolve-fusion-templates/SKILL.md) | 修改时间线上已有 Fusion 模板的文字、字号或位置，并保留原动画 | 目标节点和控件名、修改前的旧值、写入后的回读与截图核对 |
 | [resolve-fusion-recipes](skills/resolve-fusion-recipes/SKILL.md) | 给 Fusion 标题从零做动画：逐字出现、滑入停留、弹跳、淡入淡出 | 按当前帧率算好的关键帧参数和抽帧检查清单 |
 | [resolve-motion](skills/resolve-motion/SKILL.md) | 制作骨架屏片头、三连片尾、姓名条、说明页、流程图、进度条 | 成品 MOV（支持透明背景）、抽查帧和上轨放置参数 |
+| [resolve-blender](skills/resolve-blender/SKILL.md) | 在本机渲染 Blender 三维镜头，试帧、断点续渲、检查透明边缘 | PNG 帧序列、透明 ProRes 4444 或全幅 422 HQ 视频，可选上轨参数 |
 | [resolve-captions](skills/resolve-captions/SKILL.md) | 加片头或删段后，整体平移 SRT 字幕并更新章节时间 | 时间换算表、更新后的字幕和章节，可选生成新时间线 |
 
 ### 声音与画面
@@ -98,6 +99,7 @@
 | 只想改花字、加转场 | `resolve-template-library` → `resolve-fusion-templates` 或 `resolve-fusion-recipes` |
 | 剪录屏教程 | `resolve-session` → `resolve-tutorial` / `resolve-conform` → `resolve-captions` → `resolve-delivery` |
 | 做片头片尾动效 | `resolve-motion` → `resolve-edit`（放上轨道）→ `resolve-captions`（字幕整体后移） |
+| 插入三维装配演示 | `resolve-blender` → `resolve-edit` 或 `resolve-conform` → `resolve-qc` |
 | 项目收尾 | `resolve-qc` → `resolve-delivery` → `resolve-archive` |
 
 **更多文档与演练**
@@ -128,7 +130,7 @@ python3 -m venv .venv
 
 - 使用其他 MCP 或 Studio 版接口也可以，AI 会根据实际可用的工具和参数调整做法。
 - 只做剪辑规划、试听短样或压缩文件时，不连接达芬奇也能离线完成。
-- 批量剪辑、指定渲染任务和归档接口在 [MCP 教程工作流分支](https://github.com/Mintimate/davinci-resolve-mcp-free/tree/feat/tutorial-workflows)，需要时检出该分支再安装。技能也可以从本地检出目录安装，避免和默认分支版本不一致。
+- [Mintimate MCP 主分支](https://github.com/Mintimate/davinci-resolve-mcp-free)已支持批量剪辑、指定渲染任务和工程归档。先核对客户端实际列出的工具。单独渲染 Blender 素材时可以离线完成。
 
 ## 快速开始
 
@@ -151,13 +153,13 @@ resolve-template-library、resolve-fusion-templates、resolve-fusion-recipes（�
 **习惯自己敲命令？** 在**项目根目录**执行以下命令即可，效果相同（需要 Git 和带 `npx` 的 Node.js，只影响当前项目）：
 
 ```sh
-# 列出仓库里全部 16 个技能
+# 列出仓库里全部 17 个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --list
 
 # 只安装一个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill resolve-fusion-templates --agent codex -y
 
-# 为 Codex 安装全部 16 个技能
+# 为 Codex 安装全部 17 个技能
 npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --agent codex -y
 
 # 为 CodeBuddy 和 Claude Code 安装模板/花字相关的 3 个技能
@@ -226,6 +228,18 @@ npx skills add https://github.com/Mintimate/davinci-resolve-skills.git --skill r
 ```
 
 > 小技巧：新版 resolve-pilot 可以设置 `RESOLVE_PILOT_TOOLSET=timeline`，适合只用现成素材拼接和导出的任务；需要找模板、操作 Fusion 或转录原片时，请用完整工具集。轨道很长时，让 AI 先看汇总再按页查看。旧版 MCP 缺少批量接口时，可以单独使用各技能附带的离线脚本。
+
+### 玩法 D · 把 Blender 三维动画渲成剪辑素材
+
+可以直接使用已有的 .blend，也可以从[弹簧按钮样例](skills/resolve-blender/references/scene.md)开始。本地脚本使用 Python 和 Blender，封装无声 MOV 还需要带 `prores_ks` 的 FFmpeg 和 ffprobe。只渲染素材时无需连接 Blender 插件或达芬奇。
+
+```text
+用 $resolve-blender 检查场景，先试渲首帧、接触点和回弹帧。
+按场景帧率输出透明 ProRes 4444，在深浅两种背景上看边缘。
+给出 V2 第 600 帧的放置参数，暂不修改达芬奇工程。
+```
+
+详见[试帧与断点续渲](skills/resolve-blender/references/render.md)和[封装与放置](skills/resolve-blender/references/resolve.md)。
 
 ## MCP 连接自检
 

@@ -29,6 +29,12 @@ __pycache__/
 *.sqlite*
 *.setting
 *.drfx
+*.blend
+*.blend[0-9]*
+*.exr
+.render.lock
+blender-job.json
+blendcache_*/
 *.cube
 *.otf
 *.ttf

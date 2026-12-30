@@ -19,6 +19,16 @@ python3 skills/resolve-delivery/scripts/verify.py example.mov --size 1280x720 --
 
 生成器输出的是放置请求参数。它不会自动连接达芬奇。流程图和说明页在阅读阶段会遮住全屏，转场边缘会透出下方画面。姓名条只占局部。需要进入 Fusion 二次编辑时，使用模板技能。
 
+## Blender 本地渲染
+
+[resolve-blender](skills/resolve-blender/SKILL.md) 独立运行。用系统 Python 启动 Blender 的后台进程，场景脚本使用 Blender 自带的 Python。设置 `BLENDER_BIN` 可指定可执行文件。无需向系统 Python 安装 `bpy`。打包用 FFmpeg 的 `prores_ks` 和 ffprobe。
+
+[从零试渲](skills/resolve-blender/references/scene.md)包含一份纯程序生成的弹簧按钮。测试使用独立临时目录和 CPU，覆盖非零起帧、分数帧率、续渲、冲突、透明通道及落点换算。缺少 Blender 时，单独标记跳过的实渲测试。项目、帧、日志、缓存和渲染回执都保存在仓库外。
+
+```sh
+python3 -m unittest discover -s tests -p 'test_blender.py' -v
+```
+
 ## 剪辑与时间线回归
 
 按[多段素材演练](examples/interview.md)检查工具选择。可用[独立场景](tests/behavior.md)在无历史上下文的会话里分别测试不同模型，记录实际动作和输出，不要只看回复措辞。只给模型单题和入口。评分时，核对是否选对目标与工具、是否停在用户要求的阶段、是否区分证据和推测。只读任务写入、盲目重复导入或虚报完成均视为失败。

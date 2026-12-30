@@ -27,7 +27,8 @@ def check(target, names):
 def smoke(cli, root):
     home = root / "home"
     single, full, multi = root / "single", root / "full", root / "multi"
-    for project in (single, full, multi):
+    blender = root / "blender"
+    for project in (single, full, multi, blender):
         project.mkdir()
     (home / ".codex").mkdir(parents=True)
     # Avoid reading the developer's agent registries, Git configuration, or auth.
@@ -46,6 +47,8 @@ def smoke(cli, root):
         raise RuntimeError("Incomplete skill discovery")
     add(single, "--skill", "resolve-fusion-templates", "--agent", "codex", "-y")
     check(single / ".agents/skills", ["resolve-fusion-templates"])
+    add(blender, "--skill", "resolve-blender", "--agent", "codex", "-y")
+    check(blender / ".agents/skills", ["resolve-blender"])
     add(full, "--agent", "codex", "-y")
     check(full / ".agents/skills", NAMES)
     group = sorted(["resolve-template-library","resolve-fusion-templates","resolve-fusion-recipes"])

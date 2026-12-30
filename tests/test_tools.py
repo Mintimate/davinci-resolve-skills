@@ -26,7 +26,8 @@ class RepositoryTools(unittest.TestCase):
     def test_media_references_and_video_ids(self):
         for path in ("/" + "Volumes/" + "sample disk", "clips/" + "sample take.MOV",
                      "Z:" + chr(92) + "sample" + chr(92) + "clip.mxf",
-                     "folder" + "%2F" + "audio.wav"):
+                     "folder" + "%2F" + "audio.wav", "shots/" + "scene.blend",
+                     "shots/" + "scene.blend1", "renders/" + "image.exr"):
             self.assertIn("media-path line=2", list(errors("notes.md", ("ok\n" + path).encode())))
         for video in ("BV" + "x" * 10, "av" + "0" * 8, "b23.tv/" + "x" * 6,
                       "youtube.com/" + "watch?v=" + "x" * 11, "douyin.com/" + "video/" + "0" * 17):

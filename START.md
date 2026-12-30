@@ -1,6 +1,6 @@
 # 达芬奇任务入口
 
-按当前任务选一个技能，参考资料按需读。复用已核实的副本与转录，先看拼图，多版先听同句短样，通听记录覆盖范围。
+按需选技能和参考。复用已核实的副本与转录，先看拼图，多版先听同句短样，通听记录覆盖范围。
 
 | 当前要做的事 | 打开 |
 |---|---|
@@ -13,6 +13,7 @@
 | 标题与生成器分轨、改字 | [模板控件](skills/resolve-fusion-templates/SKILL.md) |
 | Fusion 弹跳、逐字与滑入 | [原生动画](skills/resolve-fusion-recipes/SKILL.md) |
 | 片头片尾、姓名条、流程图 | [制作动效](skills/resolve-motion/SKILL.md) |
+| Blender 试帧与续渲 | [三维渲染](skills/resolve-blender/SKILL.md) |
 | 落位、等长替换、转场修补 | [时间线](skills/resolve-edit/SKILL.md) |
 | 同步字幕、章节和进度条 | [字幕与章节](skills/resolve-captions/SKILL.md) |
 | 白平衡、镜头匹配 | [调色](skills/resolve-color/SKILL.md) |

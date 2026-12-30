@@ -19,7 +19,7 @@ TEXT = {".md", ".py", ".lua", ".json", ".yaml", ".yml", ".gitignore", ".txt", ".
 RULES = {
     "home": r"(?i)(/(?:users|home)/[^/\s]+/|[a-z]:[\\/]+users[\\/]+[^\\/\s]+[\\/]|/private/(?:tmp|var)/|/var/(?:folders)/|(?:file)://[^\s]+)",
     "media-path": (r"(?i)/(?:volumes|mnt|media)/|[\\/](?:[^\\/\s'\"]+|[\w-]+(?: [\w-]+)*)\."
-                   r"(?:mov|mp4|m4v|mkv|mxf|avi|webm|braw|wav|aac|m4a|flac|mp3|drp|dra|drt|srt|vtt|fcpxml)(?![a-z0-9])"),
+                   r"(?:blend[0-9]*|exr|mov|mp4|m4v|mkv|mxf|avi|webm|braw|wav|aac|m4a|flac|mp3|drp|dra|drt|srt|vtt|fcpxml)(?![a-z0-9])"),
     "video-id": (r"(?i)(?:BV[a-z0-9]{10}(?![a-z0-9])|(?<![a-z0-9])av[0-9]{5,}|"
                  r"(?:b23\.tv|youtu\.be)/[\w-]+|(?:bilibili|douyin|tiktok)\.com/[^\s]*video/|"
                  r"youtube\.com/(?:watch\?[^\s]*v=|shorts/|embed/|live/))"),
